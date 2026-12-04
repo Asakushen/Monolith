@@ -33,6 +33,6 @@ bucket_name = "monolith-assets"
 binding = "AE"
 dataset = "monolith_analytics"
 
-# 定时触发器 (每 1 分钟执行一次)
+# 定时触发器 (每 5 分钟执行一次，减少空跑)
 [triggers]
-crons = ["* * * * *"]
+crons = ["*/5 * * * *"]

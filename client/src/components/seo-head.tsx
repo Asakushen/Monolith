@@ -20,7 +20,34 @@ type SeoProps = {
 };
 
 const DEFAULT_SITE_NAME = "浅草物语"; // LOCAL MOD: default brand
-const DEFAULT_DESCRIPTION = "书写代码、设计与边缘计算的个人博客。";
+const DEFAULT_DESCRIPTION =
+  "浅草物语是一个专注于全栈工程、云与边缘原生、以及数字生活的个人数字化空间。在此记录技术沉淀与思考，与你一起成长。";
+
+function toIso8601Utc(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(trimmed)) {
+    return `${trimmed.replace(" ", "T")}Z`;
+  }
+  if (
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(trimmed) ||
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+$/.test(trimmed)
+  ) {
+    return `${trimmed}Z`;
+  }
+  return trimmed;
+}
+
+function resolveSeoImageUrl(image?: string): string {
+  const origin = window.location.origin;
+  const raw = image?.trim();
+  if (!raw) return `${origin}/og-default.png`;
+  if (/^https?:\/\//i.test(raw)) return raw;
+  if (raw.startsWith("//")) return `${window.location.protocol}${raw}`;
+  if (raw.startsWith("/")) return `${origin}${raw}`;
+  return `${origin}/${raw}`;
+}
 
 /**
  * SEO 头部组件
@@ -46,7 +73,9 @@ export function SeoHead({
   const metaDescription = description || DEFAULT_DESCRIPTION;
   const fullTitle = title ? `${title} | ${siteName}` : `${siteName} — ${metaDescription}`;
   const canonicalUrl = url ? `${window.location.origin}${url}` : window.location.href;
-  const ogImage = image || `${window.location.origin}/og-default.png`;
+  const ogImage = resolveSeoImageUrl(image);
+  const publishedIso = toIso8601Utc(publishedTime);
+  const modifiedIso = toIso8601Utc(modifiedTime);
 
   useEffect(() => {
     // 设置标题
@@ -110,11 +139,11 @@ export function SeoHead({
     // 先清理旧的 article 相关 meta（防止页面切换残留）
     document.querySelectorAll('meta[property^="article:"]').forEach((el) => el.remove());
 
-    if (type === "article" && publishedTime) {
-      setMeta("property", "article:published_time", publishedTime);
+    if (type === "article" && publishedIso) {
+      setMeta("property", "article:published_time", publishedIso);
     }
-    if (type === "article" && modifiedTime) {
-      setMeta("property", "article:modified_time", modifiedTime);
+    if (type === "article" && modifiedIso) {
+      setMeta("property", "article:modified_time", modifiedIso);
     }
     if (type === "article" && tags?.length) {
       // 每个标签需要独立的 <meta> 元素（不能复用同一个）
@@ -139,8 +168,8 @@ export function SeoHead({
         description: metaDescription,
         url: canonicalUrl,
         image: ogImage,
-        datePublished: publishedTime,
-        ...(modifiedTime ? { dateModified: modifiedTime } : {}),
+        ...(publishedIso ? { datePublished: publishedIso } : {}),
+        ...(modifiedIso ? { dateModified: modifiedIso } : {}),
         author: {
           "@type": "Person",
           name: siteName,
@@ -202,7 +231,7 @@ export function SeoHead({
       // 清理 article 相关 meta（防止页面切换残留）
       document.querySelectorAll('meta[property^="article:"]').forEach((el) => el.remove());
     };
-  }, [fullTitle, metaDescription, canonicalUrl, ogImage, type, publishedTime, modifiedTime, title, siteName, tags, breadcrumbs, noindex]);
+  }, [fullTitle, metaDescription, canonicalUrl, ogImage, type, publishedIso, modifiedIso, title, siteName, tags, breadcrumbs, noindex]);
 
   return null; // 纯副作用组件，不渲染 DOM
 }

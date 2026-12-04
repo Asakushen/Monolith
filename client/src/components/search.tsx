@@ -120,6 +120,16 @@ export function SearchOverlay() {
     debounceRef.current = setTimeout(() => doSearch(value), 300);
   };
 
+  // 支持通过 /?q=xxx 直达搜索结果（配合 WebSite JSON-LD SearchAction）
+  useEffect(() => {
+    const initialQuery = new URLSearchParams(window.location.search).get("q")?.trim();
+    if (initialQuery) {
+      setOpen(true);
+      setQuery(initialQuery);
+      void doSearch(initialQuery);
+    }
+  }, [doSearch]);
+
   // 键盘导航
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") {

@@ -30,7 +30,7 @@ function getInitial(name: string) {
 }
 
 export function GuestbookPage() {
-  const { dateSettings } = useSiteSettings();
+  const { settings, dateSettings } = useSiteSettings();
   const [messages, setMessages] = useState<GuestbookMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -55,7 +55,6 @@ export function GuestbookPage() {
   }, []);
 
   useEffect(() => {
-    document.title = "留言板 | Monolith";
     void loadMessages();
   }, [loadMessages]);
 
@@ -98,7 +97,8 @@ export function GuestbookPage() {
     <div className="mx-auto w-full max-w-[960px] px-[16px] py-[32px] lg:px-0 lg:py-[56px]">
       <SeoHead
         title="留言板"
-        description="在 Monolith 留下问候、反馈或想说的话。"
+        description={`在${settings.site_title || "浅草物语"}留下问候、反馈或想说的话。`}
+        siteName={settings.site_title || "浅草物语"}
         url="/guestbook"
       />
 

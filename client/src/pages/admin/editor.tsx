@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useLocation } from "wouter";
 import { fetchAdminPosts, createPost, updatePost, uploadImage, localizePostImages, fetchPostVersions, restorePostVersion, type PostVersion } from "@/lib/api";
 import { CARD_GRID_SIZE_LABEL, CARD_IMAGE_MODE_LABEL, clampCardHeight, clampCardWidth, getArticleCardImageMode, getCardGridSize } from "@/lib/card-layout";
-import { renderMarkdown } from "@/lib/markdown";
+import { renderMarkdown, hasMathFormula, ensureKatexLoaded } from "@/lib/markdown";
 import { Save, Eye, EyeOff, Upload, Image, ChevronDown, ChevronUp, Bold, Italic, Heading2, Heading3, Link2, Code, Quote, List, ListOrdered, Minus, Maximize2, Minimize2, Table, CheckSquare, FileCode, ImageDown, History, Check, X, ArrowDownUp, PanelRightClose, PanelRight, ArrowLeft, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { Link } from "wouter";
 import Editor, { type Monaco } from "@monaco-editor/react";
@@ -136,6 +136,19 @@ export function AdminEditor() {
     seriesOrder: 0,
     category: "",
   });
+  const [, setKatexReady] = useState(false);
+
+  useEffect(() => {
+    if (!hasMathFormula(form.content)) return undefined;
+    let cancelled = false;
+    void ensureKatexLoaded().then((ok) => {
+      if (ok && !cancelled) setKatexReady((prev) => !prev);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [form.content]);
+
   const [saving, setSaving] = useState(false);
   const [loadingPost, setLoadingPost] = useState(isEdit);
   const [loadError, setLoadError] = useState("");

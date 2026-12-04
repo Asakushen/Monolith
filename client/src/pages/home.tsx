@@ -4,7 +4,7 @@ import { Hero, type HeroAction, type HeroTopic } from "@/components/hero";
 import { ArticleCard } from "@/components/article-card";
 
 import { Separator } from "@/components/ui/separator";
-import { fetchPosts, fetchCategories, type PostMeta, type CategoryInfo } from "@/lib/api";
+import { fetchPosts, fetchCategories, fetchTrafficStats, type PostMeta, type CategoryInfo } from "@/lib/api";
 import { AnimateIn } from "@/hooks/use-animate";
 import { SeoHead } from "@/components/seo-head";
 import { ExternalLink, Mail, Rss, Eye, FolderOpen, Hash, ChevronDown, Link2 } from "lucide-react";
@@ -177,14 +177,15 @@ function TagCloud({ tags, maxCount }: { tags: [string, number][]; maxCount: numb
           const weight = 42 + ratio * 44; // 42% ~ 86%
           const size = 11 + ratio * 3; // 11px ~ 14px
           return (
-            <span
+            <Link
               key={tag}
+              href={`/archive?tag=${encodeURIComponent(tag)}`}
               className="whitespace-nowrap transition-colors duration-200 hover:text-foreground"
               style={{ fontSize: `${size}px`, color: `color-mix(in oklch, var(--foreground) ${weight}%, var(--muted-foreground))` }}
               title={`${tag}（${count} 篇）`}
             >
               {tag}
-            </span>
+            </Link>
           );
         })}
       </div>
@@ -284,9 +285,10 @@ export function HomePage() {
       .catch(console.error)
       .finally(() => setLoading(false));
 
-    fetch("/api/stats/traffic")
-      .then((r) => r.json())
-      .then((data) => setTraffic(data))
+    fetchTrafficStats()
+      .then((data) => {
+        if (data) setTraffic({ totalViews: data.totalViews, totalPosts: data.totalPosts ?? 0, chart: data.chart });
+      })
       .catch(() => {});
 
     fetchCategories().then(setCategories).catch(() => {});
@@ -368,7 +370,7 @@ export function HomePage() {
                     delay={`delay-${Math.min(i, 6)}`}
                     className={getArticleCardGridClass(clampCardWidth(post.cardWidth))}
                   >
-                    <ArticleCard post={post} />
+                    <ArticleCard post={post} priority={i < 2} />
                   </AnimateIn>
                 ))
               ) : (
@@ -498,7 +500,7 @@ export function HomePage() {
                 <div className="flex flex-col gap-[8px] text-[13px]">
                   <div className="flex justify-between"><span className="text-muted-foreground/70">前端</span><span className="font-medium text-foreground">React 19</span></div>
                   <Separator className="bg-border/15" />
-                  <div className="flex justify-between"><span className="text-muted-foreground/70">构建</span><span className="font-medium text-foreground">Vite 6</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground/70">构建</span><span className="font-medium text-foreground">Vite 8</span></div>
                   <Separator className="bg-border/15" />
                   <div className="flex justify-between"><span className="text-muted-foreground/70">样式</span><span className="font-medium text-foreground">Tailwind v4</span></div>
                   <Separator className="bg-border/15" />

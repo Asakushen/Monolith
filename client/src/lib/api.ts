@@ -145,6 +145,20 @@ export async function fetchCategories(): Promise<CategoryInfo[]> {
   }
 }
 
+export type PublicTrafficStats = {
+  totalViews: number;
+  totalPosts?: number;
+  chart: { date: string; count: number }[];
+};
+
+export async function fetchTrafficStats(): Promise<PublicTrafficStats | null> {
+  try {
+    return await fetchJsonWithCache<PublicTrafficStats>("/api/stats/traffic", 60_000);
+  } catch {
+    return null;
+  }
+}
+
 export type SeriesPost = { slug: string; title: string; seriesOrder: number };
 
 export async function fetchSeriesPosts(seriesSlug: string): Promise<SeriesPost[]> {

@@ -1,12 +1,12 @@
 import {
-  buildTargetUrl,
+  type ApiEnv,
   createPlainApiBaseErrorResponse,
-  getBackendUrl,
+  fetchBackend,
+  fetchWithEdgeCache,
 } from "./_shared";
 
-// 代理 /robots.txt 到 Workers 后端
-// 仅允许 GET/HEAD，避免成为开放 method 转发器
-export const onRequest: PagesFunction<{ API_BASE: string }> = async (context) => {
+// 代理 /robots.txt 到 Workers 后端（仅 GET/HEAD + 剥离敏感请求头 + 边缘缓存）
+export const onRequest: PagesFunction<ApiEnv> = async (context) => {
   const method = context.request.method.toUpperCase();
   if (method !== "GET" && method !== "HEAD") {
     return new Response("Method Not Allowed", {
@@ -15,19 +15,20 @@ export const onRequest: PagesFunction<{ API_BASE: string }> = async (context) =>
     });
   }
 
-  const backend = getBackendUrl(context.env);
-  if (!backend) {
-    return createPlainApiBaseErrorResponse();
+  const url = new URL(context.request.url);
+  if (method === "GET") {
+    return fetchWithEdgeCache(context, `${url.origin}/robots.txt`, 3600, async () => {
+      const res = await fetchBackend(context.env, "/robots.txt", {
+        method: "GET",
+        headers: { Accept: "text/plain" },
+      });
+      return res ?? createPlainApiBaseErrorResponse();
+    });
   }
 
-  const target = buildTargetUrl(backend, context.request);
-  // 不透传客户端 headers，避免泄漏 Cookie / Authorization 给后端代理链路
-  const res = await fetch(target, {
-    method,
+  const res = await fetchBackend(context.env, "/robots.txt", {
+    method: "HEAD",
     headers: { Accept: "text/plain" },
   });
-  return new Response(res.body, {
-    status: res.status,
-    headers: res.headers,
-  });
+  return res ?? createPlainApiBaseErrorResponse();
 };

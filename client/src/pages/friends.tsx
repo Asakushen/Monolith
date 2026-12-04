@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { ExternalLink, Link2, Send, Sparkles } from "lucide-react";
 import { SeoHead } from "@/components/seo-head";
 import { applyFriendLink, fetchFriends, type FriendLink } from "@/lib/api";
+import { useSiteSettings } from "@/lib/site-settings";
 
 type FormState = {
   name: string;
@@ -28,6 +29,7 @@ function getInitial(name: string) {
 }
 
 export function FriendsPage() {
+  const { settings } = useSiteSettings();
   const [links, setLinks] = useState<FriendLink[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -37,7 +39,6 @@ export function FriendsPage() {
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
-    document.title = "友链 | Monolith";
     setLoading(true);
     setLoadError(null);
     fetchFriends()
@@ -85,7 +86,8 @@ export function FriendsPage() {
     <div className="mx-auto w-full max-w-[960px] px-[16px] py-[32px] lg:px-0 lg:py-[56px]">
       <SeoHead
         title="友链"
-        description="Monolith 的朋友站点与友链申请。"
+        description={`${settings.site_title || "浅草物语"}的朋友站点与友链申请。`}
+        siteName={settings.site_title || "浅草物语"}
         url="/friends"
       />
 

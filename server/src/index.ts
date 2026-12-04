@@ -34,7 +34,8 @@ type Bindings = {
   RESEND_API_KEY?: string;
   RESEND_FROM?: string;
   ADMIN_EMAIL?: string;
-  SITE_ORIGIN?: string; // 对外公开域名（如 https://monolith-client.pages.dev），用于 sitemap/robots/RSS
+  SITE_ORIGIN?: string; // 对外公开域名（如 https://www.chillg.de），用于 sitemap/robots/RSS
+  BLOG_NAME?: string;
   CLOUDFLARE_ACCOUNT_ID?: string; // AE GraphQL 查询用
   CLOUDFLARE_API_TOKEN?: string; // AE GraphQL 查询用（需要 Account Analytics:Read 权限）
   ANALYTICS_WEBSITE_WHITELIST?: string; // 站点白名单，格式: domain1|domain2 (空=放行所有)
@@ -50,12 +51,73 @@ type Variables = {
 const app = new Hono<{ Bindings: Bindings; Variables: Variables }>();
 type AppContext = Context<{ Bindings: Bindings; Variables: Variables }>;
 
+function isAllowedCorsOrigin(origin: string, siteOrigin?: string): boolean {
+  if (!origin) return false;
+  if (origin === "https://www.chillg.de" || origin === "https://chillg.de") return true;
+  if (siteOrigin && origin === siteOrigin.replace(/\/+$/, "")) return true;
+  try {
+    const parsed = new URL(origin);
+    if (parsed.protocol === "https:" && parsed.hostname.endsWith(".pages.dev")) return true;
+    if (
+      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")
+    ) {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+function toUtcDate(raw?: string | null): Date {
+  if (!raw) return new Date();
+  const trimmed = raw.trim();
+  if (!trimmed) return new Date();
+  const normalized =
+    /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(trimmed)
+      ? `${trimmed.replace(" ", "T")}Z`
+      : /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(trimmed) ||
+          /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+$/.test(trimmed)
+        ? `${trimmed}Z`
+        : trimmed;
+  const parsed = new Date(normalized);
+  return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+}
+
+function isValidBackupName(name: string): boolean {
+  return /^[a-zA-Z0-9._-]+$/.test(name) && !name.includes("..");
+}
+
+async function constantTimeEqualStrings(a: string, b: string): Promise<boolean> {
+  const encoder = new TextEncoder();
+  const [hashA, hashB] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(a)),
+    crypto.subtle.digest("SHA-256", encoder.encode(b)),
+  ]);
+  const bytesA = new Uint8Array(hashA);
+  const bytesB = new Uint8Array(hashB);
+  let diff = 0;
+  for (let i = 0; i < bytesA.length; i++) {
+    diff |= bytesA[i] ^ bytesB[i];
+  }
+  return diff === 0;
+}
+
 /* ── 全局中间件 ────────────────────────────── */
-app.use("*", cors({
-  origin: (origin) => origin || "*",
-  allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-  allowHeaders: ["Content-Type", "Authorization"],
-}));
+app.use("*", async (c, next) => {
+  const path = c.req.path;
+  const isAdminOrAuth = path.startsWith("/api/admin") || path.startsWith("/api/auth");
+  const mw = cors({
+    origin: (origin) => {
+      if (isAllowedCorsOrigin(origin, c.env.SITE_ORIGIN)) return origin;
+      return isAdminOrAuth ? "https://www.chillg.de" : "*";
+    },
+    allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowHeaders: ["Content-Type", "Authorization"],
+  });
+  return mw(c, next);
+});
 
 app.use("*", async (c, next) => {
   await next();
@@ -69,10 +131,15 @@ app.use("*", async (c, next) => {
   }
 });
 
-// 注入存储实例到上下文（每次请求创建 — 在边缘环境中是无状态的）
+// 注入存储实例到上下文（按需跳过无需数据库的健康检查与静态媒体代理）
 app.use("*", async (c, next) => {
-  c.set("db", await createDatabase(c.env as unknown as Record<string, unknown>));
-  c.set("storage", createObjectStorage(c.env as unknown as Record<string, unknown>));
+  const path = c.req.path;
+  if (path !== "/api/health" && !path.startsWith("/cdn/")) {
+    c.set("db", await createDatabase(c.env as unknown as Record<string, unknown>));
+  }
+  if (path.startsWith("/cdn/") || path.startsWith("/api/admin/")) {
+    c.set("storage", createObjectStorage(c.env as unknown as Record<string, unknown>));
+  }
   await next();
 });
 
@@ -137,12 +204,13 @@ async function getRequestSettings(c: AppContext): Promise<Record<string, string>
   return settings;
 }
 
-async function getNotificationSettings(c: AppContext): Promise<{ resendFrom: string; adminEmail: string; siteOrigin: string }> {
+async function getNotificationSettings(c: AppContext): Promise<{ resendFrom: string; adminEmail: string; siteOrigin: string; siteTitle: string }> {
   const settings = await getRequestSettings(c);
   return {
     resendFrom: settings.resend_from?.trim() || c.env.RESEND_FROM || "",
     adminEmail: settings.admin_email?.trim() || c.env.ADMIN_EMAIL || "",
     siteOrigin: pickSiteOrigin(settings, c.env, c.req.url),
+    siteTitle: settings.site_title?.trim() || c.env.BLOG_NAME || "浅草物语",
   };
 }
 
@@ -172,11 +240,11 @@ async function sendEmail(c: AppContext, message: { to: string; subject: string; 
 
 async function notifyFriendSubmission(c: AppContext, link: FriendLink): Promise<void> {
   try {
-    const { adminEmail, siteOrigin } = await getNotificationSettings(c);
+    const { adminEmail, siteOrigin, siteTitle } = await getNotificationSettings(c);
     if (!adminEmail) return;
     sendEmail(c, {
       to: adminEmail,
-      subject: `[Monolith] 新友链申请待审核: ${link.name}`,
+      subject: `[${siteTitle}] 新友链申请待审核: ${link.name}`,
     html: `<p><strong>${escapeEmailHtml(link.name)}</strong> 提交了友链申请。</p>
       <p>站点：<a href="${escapeEmailHtml(link.url)}">${escapeEmailHtml(link.url)}</a></p>
       <p>简介：${escapeEmailHtml(link.description || "无")}</p>
@@ -189,14 +257,14 @@ async function notifyFriendSubmission(c: AppContext, link: FriendLink): Promise<
 async function notifyFriendReview(c: AppContext, link: FriendLink, approved: boolean): Promise<void> {
   try {
     if (!link.ownerEmail) return;
-    const { siteOrigin } = await getNotificationSettings(c);
+    const { siteOrigin, siteTitle } = await getNotificationSettings(c);
     const status = approved ? "已通过" : "未通过";
     const detail = approved
       ? `<p>你的站点现已展示在 <a href="${siteOrigin}/friends">友链页面</a>。</p>`
       : "<p>感谢你的申请；本次暂未能收录，敬请谅解。</p>";
     sendEmail(c, {
       to: link.ownerEmail,
-      subject: `[Monolith] 友链申请${status}: ${link.name}`,
+      subject: `[${siteTitle}] 友链申请${status}: ${link.name}`,
       html: `<p>你好，${escapeEmailHtml(link.ownerName || link.name)}：</p>
       <p>你提交的站点 <a href="${escapeEmailHtml(link.url)}">${escapeEmailHtml(link.name)}</a> 友链申请${status}。</p>${detail}`,
     });
@@ -618,7 +686,7 @@ function isPublicPost(post: { published: boolean; listed: boolean; publishAt: st
   return post.published && (!post.publishAt || Date.parse(post.publishAt) <= Date.now());
 }
 
-// 获取单篇文章（同时异步递增浏览量）
+// 获取单篇文章（同时异步递增浏览量；爬虫/边缘预渲染跳过 D1 写入避免刷量）
 app.get("/api/posts/:slug", async (c) => {
   const slug = c.req.param("slug");
   const db = c.get("db");
@@ -628,35 +696,46 @@ app.get("/api/posts/:slug", async (c) => {
 
   // 异步递增浏览量 + 记录日访问量——不阻塞响应
   try {
-    const viewPromise = db.incrementViewCount(slug);
-    const dailyPromise = db.recordDailyView();
-
-    // 采集访客信息
     const country = c.req.header("CF-IPCountry") || "XX";
     const referer = c.req.header("Referer") || "";
-    let refererDomain = "";
-    try { if (referer) refererDomain = new URL(referer).hostname; } catch { /* */ }
     const ua = (c.req.header("User-Agent") || "").toLowerCase();
-    const deviceType = /bot|crawl|spider|slurp/i.test(ua) ? "bot"
-      : /mobile|android|iphone/i.test(ua) ? "mobile"
-      : /tablet|ipad/i.test(ua) ? "tablet" : "desktop";
-    const visitPromise = db.recordVisit({ path: `/posts/${slug}`, country, refererDomain, deviceType });
+    const isPrerender =
+      c.req.header("X-Monolith-Prerender") === "1" ||
+      ua.includes("monolith-prerender") ||
+      ua.includes("monolithfriendlinkprerender");
+    const deviceType = /bot|crawl|spider|slurp|micromessenger|qq\/|weibo|bingpreview/i.test(ua)
+      ? "bot"
+      : /mobile|android|iphone/i.test(ua)
+        ? "mobile"
+        : /tablet|ipad/i.test(ua)
+          ? "tablet"
+          : "desktop";
 
-    // CF 专属：同步双写 Analytics Engine（Workers 环境零成本）
-    writeAnalyticsPoint(
-      { website: "default", path: `/posts/${slug}`, referer },
-      { ae: c.env.AE, userAgent: c.req.header("User-Agent"), country },
-    );
+    if (!isPrerender) {
+      // CF 专属：Analytics Engine 轻量写入（非预渲染爬虫也只写 AE，不写 D1）
+      writeAnalyticsPoint(
+        { website: "default", path: `/posts/${slug}`, referer },
+        { ae: c.env.AE, userAgent: c.req.header("User-Agent"), country },
+      );
 
-    // 边缘环境中使用 waitUntil 确保异步任务完成
-    if (c.executionCtx?.waitUntil) {
-      c.executionCtx.waitUntil(viewPromise);
-      c.executionCtx.waitUntil(dailyPromise);
-      c.executionCtx.waitUntil(visitPromise);
-    } else {
-      viewPromise.catch(() => {});
-      dailyPromise.catch(() => {});
-      visitPromise.catch(() => {});
+      if (deviceType !== "bot") {
+        let refererDomain = "";
+        try { if (referer) refererDomain = new URL(referer).hostname; } catch { /* */ }
+        const viewPromise = db.incrementViewCount(slug);
+        const dailyPromise = db.recordDailyView();
+        const visitPromise = db.recordVisit({ path: `/posts/${slug}`, country, refererDomain, deviceType });
+
+        // 边缘环境中使用 waitUntil 确保异步任务完成
+        if (c.executionCtx?.waitUntil) {
+          c.executionCtx.waitUntil(viewPromise);
+          c.executionCtx.waitUntil(dailyPromise);
+          c.executionCtx.waitUntil(visitPromise);
+        } else {
+          viewPromise.catch(() => {});
+          dailyPromise.catch(() => {});
+          visitPromise.catch(() => {});
+        }
+      }
     }
   } catch {
     /* 浏览量统计失败不影响文章返回 */
@@ -788,7 +867,7 @@ app.post("/api/posts/:slug/comments", async (c) => {
     });
 
     const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const { adminEmail, siteOrigin } = await getNotificationSettings(c);
+    const { adminEmail, siteOrigin, siteTitle } = await getNotificationSettings(c);
 
     if (isAdmin) {
       // 博主回复他人时，若父评论有邮箱且已审核，立即发送邮件通知
@@ -806,6 +885,7 @@ app.post("/api/posts/:slug/comments", async (c) => {
                 postSlug: slug,
                 parentCommentId: parent.id,
                 siteOrigin,
+                siteTitle,
               }),
             });
           }
@@ -832,7 +912,7 @@ app.post("/api/posts/:slug/comments", async (c) => {
     // 访客提交需审核，通知管理员
     await sendEmail(c, {
       to: adminEmail,
-      subject: `[Monolith] 新评论待审核: ${slug}`,
+      subject: `[${siteTitle}] 新评论待审核: ${slug}`,
       html: `<p><strong>${escHtml(authorName)}</strong> 刚刚在文章 <code>${escHtml(slug)}</code> 提交了评论：</p>
              <blockquote style="border-left: 4px solid #eee; padding-left: 10px; color: #555;">${escHtml(content)}</blockquote>
              <p>邮箱: ${escHtml(authorEmail || "无")}</p>
@@ -1064,13 +1144,10 @@ app.get("/api/stats/traffic", async (c) => {
 app.get("/rss.xml", async (c) => {
   const db = c.get("db");
 
-  // 检查 RSS 是否开启
-  const rssEnabled = await db.getSetting("rss_enabled");
-  if (rssEnabled === "false") return c.text("RSS 未开启", 404);
-
-  // 读取站点信息
+  // 读取站点信息（一次 getSettings 代替两次查询）
   const settings = await db.getSettings();
-  const siteTitle = settings.site_title || "Monolith";
+  if (settings.rss_enabled === "false") return c.text("RSS 未开启", 404);
+  const siteTitle = settings.site_title || c.env.BLOG_NAME || "浅草物语";
   const siteDesc = settings.site_description || "";
   // Prefer public origin: /rss.xml is reverse-proxied via Pages Functions, so
   // request origin may be *.workers.dev. Keep consistent with sitemap/robots.
@@ -1082,13 +1159,16 @@ app.get("/rss.xml", async (c) => {
   const escXml = (s: string) =>
     s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-  const items = allPosts.map((p) => `    <item>
+  const items = allPosts.map((p) => {
+    const categoryTag = p.category ? `\n      <category>${escXml(p.category)}</category>` : "";
+    return `    <item>
       <title>${escXml(p.title)}</title>
       <link>${siteUrl}/posts/${p.slug}</link>
       <guid isPermaLink="true">${siteUrl}/posts/${p.slug}</guid>
-      <description>${escXml(p.excerpt || "")}</description>
-      <pubDate>${new Date(p.createdAt).toUTCString()}</pubDate>
-    </item>`).join("\n");
+      <description>${escXml(p.excerpt || "")}</description>${categoryTag}
+      <pubDate>${toUtcDate(p.createdAt).toUTCString()}</pubDate>
+    </item>`;
+  }).join("\n");
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
@@ -1104,28 +1184,35 @@ ${items}
 </rss>`;
 
   return new Response(xml, {
-    headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" },
+    headers: {
+      "Content-Type": "application/xml; charset=utf-8",
+      "Cache-Control": "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400",
+    },
   });
 });
 
 // sitemap.xml — 动态站点地图
 app.get("/sitemap.xml", async (c) => {
   const db = c.get("db");
-  const settings = await db.getSettings();
+  const [settings, allPosts, allPages] = await Promise.all([
+    db.getSettings(),
+    db.getRecentPublishedPosts(1000),
+    db.getPublishedPages(),
+  ]);
   const siteUrl = pickSiteOrigin(settings, c.env, c.req.url);
-
-  const allPosts = await db.getRecentPublishedPosts(1000);
-  const allPages = await db.getPublishedPages();
 
   const escXml = (s: string) =>
     s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
   const urls: string[] = [];
   const seenLocs = new Set<string>([`${siteUrl}/`]);
+  const latestPostDate = allPosts.length > 0
+    ? toUtcDate(allPosts[0].updatedAt || allPosts[0].createdAt).toISOString().split("T")[0]
+    : undefined;
 
   // 首页
   urls.push(`  <url>
-    <loc>${escXml(siteUrl)}/</loc>
+    <loc>${escXml(siteUrl)}/</loc>${latestPostDate ? `\n    <lastmod>${latestPostDate}</lastmod>` : ""}
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>`);
@@ -1133,18 +1220,36 @@ app.get("/sitemap.xml", async (c) => {
   // 归档页（控制台可关）
   if (settings.sitemap_include_archive !== "false") {
     urls.push(`  <url>
-    <loc>${escXml(siteUrl)}/archive</loc>
+    <loc>${escXml(siteUrl)}/archive</loc>${latestPostDate ? `\n    <lastmod>${latestPostDate}</lastmod>` : ""}
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>`);
     seenLocs.add(`${siteUrl}/archive`);
   }
 
+  // 固定公开页
+  for (const staticRoute of [
+    { path: "/about", changefreq: "monthly", priority: "0.6" },
+    { path: "/friends", changefreq: "weekly", priority: "0.6" },
+    { path: "/guestbook", changefreq: "weekly", priority: "0.5" },
+  ]) {
+    const loc = `${siteUrl}${staticRoute.path}`;
+    if (!seenLocs.has(loc)) {
+      seenLocs.add(loc);
+      urls.push(`  <url>
+    <loc>${escXml(loc)}</loc>
+    <changefreq>${staticRoute.changefreq}</changefreq>
+    <priority>${staticRoute.priority}</priority>
+  </url>`);
+    }
+  }
+
   // 文章
   for (const post of allPosts) {
+    const d = toUtcDate(post.updatedAt || post.createdAt);
     urls.push(`  <url>
     <loc>${escXml(siteUrl)}/posts/${escXml(post.slug)}</loc>
-    ${(() => { const d = new Date(post.updatedAt || post.createdAt); return `<lastmod>${Number.isNaN(d.getTime()) ? new Date().toISOString().split("T")[0] : d.toISOString().split("T")[0]}</lastmod>`; })()}
+    <lastmod>${d.toISOString().split("T")[0]}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>`);
@@ -1190,7 +1295,10 @@ ${urls.join("\n")}
 </urlset>`;
 
   return new Response(sitemap, {
-    headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" },
+    headers: {
+      "Content-Type": "application/xml; charset=utf-8",
+      "Cache-Control": "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400",
+    },
   });
 });
 
@@ -1214,7 +1322,10 @@ app.get("/robots.txt", async (c) => {
   lines.push("", `Sitemap: ${siteUrl}/sitemap.xml`);
 
   return new Response(`${lines.join("\n")}\n`, {
-    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=86400" },
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "public, max-age=3600, s-maxage=86400",
+    },
   });
 });
 
@@ -1375,7 +1486,7 @@ app.post("/api/auth/login", async (c) => {
     }
   }
 
-  if (!body.password || body.password !== c.env.ADMIN_PASSWORD) {
+  if (!body.password || !(await constantTimeEqualStrings(body.password, c.env.ADMIN_PASSWORD))) {
     return c.json({ error: "密码错误" }, 401);
   }
 
@@ -1512,8 +1623,8 @@ app.post("/api/admin/comments/:id/approve", async (c) => {
   const result = await db.approveComment(id);
   if (!result.found) return c.json({ error: "评论不存在" }, 404);
   if (result.becameApproved && result.comment && result.parent && shouldNotifyCommentReply(result.parent)) {
-    const { siteOrigin } = await getNotificationSettings(c);
-    await sendEmail(c, { to: result.parent.authorEmail, ...buildCommentReplyEmail({ recipientName: result.parent.authorName, replyAuthorName: result.comment.authorName, replyContent: result.comment.content, postTitle: result.comment.postTitle, postSlug: result.comment.postSlug, parentCommentId: result.parent.id, siteOrigin }) });
+    const { siteOrigin, siteTitle } = await getNotificationSettings(c);
+    await sendEmail(c, { to: result.parent.authorEmail, ...buildCommentReplyEmail({ recipientName: result.parent.authorName, replyAuthorName: result.comment.authorName, replyContent: result.comment.content, postTitle: result.comment.postTitle, postSlug: result.comment.postSlug, parentCommentId: result.parent.id, siteOrigin, siteTitle }) });
   }
   return c.json({ success: true });
 });
@@ -1544,8 +1655,8 @@ app.post("/api/admin/comments/:id/replies", async (c) => {
   try {
     const { reply, parent } = await c.get("db").addCommentReply(parentId, { authorName, content });
     if (shouldNotifyCommentReply(parent)) {
-      const { siteOrigin } = await getNotificationSettings(c);
-      await sendEmail(c, { to: parent.authorEmail, ...buildCommentReplyEmail({ recipientName: parent.authorName, replyAuthorName: reply.authorName, replyContent: reply.content, postTitle: parent.postTitle, postSlug: parent.postSlug, parentCommentId: parent.id, siteOrigin }) });
+      const { siteOrigin, siteTitle } = await getNotificationSettings(c);
+      await sendEmail(c, { to: parent.authorEmail, ...buildCommentReplyEmail({ recipientName: parent.authorName, replyAuthorName: reply.authorName, replyContent: reply.content, postTitle: parent.postTitle, postSlug: parent.postSlug, parentCommentId: parent.id, siteOrigin, siteTitle }) });
     }
     return c.json(reply, 201);
   } catch (err) {
@@ -1939,9 +2050,12 @@ app.delete("/api/admin/media/:key{.+}", async (c) => {
   return c.json({ success: true });
 });
 
-// 通过 Worker 代理访问存储文件
+// 通过 Worker 代理访问存储文件（仅允许 uploads/ 公开前缀，禁止读取 backups/ 等内部对象）
 app.get("/cdn/:key{.+}", async (c) => {
   const key = c.req.param("key");
+  if (!key.startsWith("uploads/") || key.includes("..") || key.includes("\\")) {
+    return c.json({ error: "文件未找到" }, 404);
+  }
   const storage = c.get("storage");
   const object = await storage.get(key);
 
@@ -1950,11 +2064,13 @@ app.get("/cdn/:key{.+}", async (c) => {
   const headers = new Headers();
   object.writeHeaders(headers);
 
-  // 图片：长缓存 + Vary 允许 CF 边缘按格式缓存
+  // 图片长缓存；SVG 强制 sandbox 防止内嵌脚本执行
   const isImage = /\.(jpe?g|png|gif|webp|svg|avif|bmp)$/i.test(key);
   if (isImage) {
     headers.set("Cache-Control", "public, max-age=31536000, immutable");
-    headers.set("Vary", "Accept");
+  }
+  if (/\.svg$/i.test(key)) {
+    headers.set("Content-Security-Policy", "default-src 'none'; sandbox");
   }
 
   return new Response(object.body, { headers });
@@ -2163,7 +2279,7 @@ app.post("/api/admin/backup/r2-delete", async (c) => {
   const parsed = await readJson<{ name: string }>(c);
   if (!parsed.ok) return parsed.response;
   const { name } = parsed.body;
-  if (!name) return c.json({ error: "缺少文件名" }, 400);
+  if (!name || !isValidBackupName(name)) return c.json({ error: "备份文件名无效" }, 400);
 
   const storage = c.get("storage");
   await storage.delete(`backups/${name}`);
@@ -2176,6 +2292,7 @@ app.post("/api/admin/backup/r2-preview", async (c) => {
   const parsed = await readJson<{ name: string; mode?: "merge" | "overwrite"; includeSettings?: boolean }>(c);
   if (!parsed.ok) return parsed.response;
   const { name, mode, includeSettings } = parsed.body;
+  if (!name || !isValidBackupName(name)) return c.json({ error: "备份文件名无效" }, 400);
   const storage = c.get("storage");
   const object = await storage.get(`backups/${name}`);
 
@@ -2231,7 +2348,7 @@ app.post("/api/admin/backup/r2-restore", async (c) => {
   const parsed = await readJson<{ name: string; mode?: "merge" | "overwrite"; includeSettings?: boolean }>(c);
   if (!parsed.ok) return parsed.response;
   const { name, mode, includeSettings } = parsed.body;
-  if (!name) return c.json({ error: "缺少备份文件名" }, 400);
+  if (!name || !isValidBackupName(name)) return c.json({ error: "备份文件名无效" }, 400);
 
   const storage = c.get("storage");
   const db = c.get("db");

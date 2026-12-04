@@ -3,9 +3,8 @@ import { useEffect, Suspense, lazy } from "react";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { SearchOverlay } from "@/components/search";
-import { ProtectedRoute } from "@/components/protected-route";
-import { AdminLayout } from "@/components/admin-layout";
 import { CookieConsent, getCookieConsent } from "@/components/cookie-consent";
+import { HomePage } from "@/pages/home";
 import { trackPageview, bindUnloadTracker } from "@/lib/analytics";
 import { useSiteSettings } from "@/lib/site-settings";
 import {
@@ -16,8 +15,9 @@ import {
   removeCustomInjection,
 } from "@/lib/custom-injection";
 
-// 代码分割 (Code Splitting)
-const HomePage = lazy(() => import("@/pages/home").then((m) => ({ default: m.HomePage })));
+// 代码分割 (Code Splitting)：HomePage 静态打入主包消灭首屏瀑布流，后台壳子与子页按需懒加载
+const ProtectedRoute = lazy(() => import("@/components/protected-route").then((m) => ({ default: m.ProtectedRoute })));
+const AdminLayout = lazy(() => import("@/components/admin-layout").then((m) => ({ default: m.AdminLayout })));
 const PostPage = lazy(() => import("@/pages/post").then((m) => ({ default: m.PostPage })));
 const DocsPage = lazy(() => import("@/pages/docs").then((m) => ({ default: m.DocsPage })));
 const ArchivePage = lazy(() => import("@/pages/archive").then((m) => ({ default: m.ArchivePage })));
@@ -157,8 +157,8 @@ export function App() {
     <>
       <SearchOverlay />
 
-      {/* ======== 1. 公开前台展示区 ======== */}
-      {isPublicPage && siteSettingsReady && (
+      {/* ======== 1. 公开前台展示区（首帧立即可渲染，不阻塞等待 /api/settings/public） ======== */}
+      {isPublicPage && (
         <>
           <Navbar />
           <main className="mx-auto w-full max-w-[1440px] px-[20px] lg:px-[40px] flex-1 flex flex-col">
@@ -184,25 +184,19 @@ export function App() {
         </>
       )}
 
-      {isPublicPage && !siteSettingsReady && (
-        <main className="mx-auto flex w-full max-w-[1440px] flex-1 items-center justify-center px-[20px] lg:px-[40px]">
-          <div className="h-[180px] w-full max-w-[720px] animate-pulse rounded-md bg-card/20" aria-label="正在加载站点设置" />
-        </main>
-      )}
-
       {/* ======== 2. 后台全屏编辑器区 ======== */}
       {isEditorPage && (
-        <ProtectedRoute>
-          <main className="mx-auto w-full px-[16px] flex-1 flex flex-col">
-            <Suspense fallback={<div className="p-8 flex justify-center text-zinc-500">Loading...</div>}>
+        <Suspense fallback={<div className="p-8 flex justify-center text-zinc-500">Loading...</div>}>
+          <ProtectedRoute>
+            <main className="mx-auto w-full px-[16px] flex-1 flex flex-col">
               <Switch>
                 <Route path="/admin/editor/:slug?">
                   <AdminEditor />
                 </Route>
               </Switch>
-            </Suspense>
-          </main>
-        </ProtectedRoute>
+            </main>
+          </ProtectedRoute>
+        </Suspense>
       )}
 
       {/* ======== 3. 后台登录页 (无外壳独立渲染) ======== */}
@@ -218,9 +212,9 @@ export function App() {
 
       {/* ======== 4. 核心管理后台区 (Admin App Shell) ======== */}
       {isAdminArea && (
-        <ProtectedRoute>
-          <AdminLayout>
-            <Suspense fallback={<div className="p-8 flex justify-center text-zinc-500">Loading...</div>}>
+        <Suspense fallback={<div className="p-8 flex justify-center text-zinc-500">Loading...</div>}>
+          <ProtectedRoute>
+            <AdminLayout>
               <Switch>
                 <Route path="/admin/settings"><AdminSettings /></Route>
                 <Route path="/admin/backup"><AdminBackup /></Route>
@@ -234,9 +228,9 @@ export function App() {
                 <Route path="/admin"><AdminDashboard /></Route>
                 <Route><NotFoundPage /></Route>
               </Switch>
-            </Suspense>
-          </AdminLayout>
-        </ProtectedRoute>
+            </AdminLayout>
+          </ProtectedRoute>
+        </Suspense>
       )}
     </>
   );

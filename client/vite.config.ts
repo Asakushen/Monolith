@@ -15,7 +15,7 @@ export default defineConfig({
       manifest: {
         name: "浅草物语",
         short_name: "浅草物语",
-        description: "书写代码、设计与边缘计算的个人博客。",
+        description: "浅草物语是一个专注于全栈工程、云与边缘原生、以及数字生活的个人数字化空间。",
         lang: "zh-CN",
         theme_color: "#0a0a0f",
         background_color: "#0a0a0f",
@@ -34,9 +34,26 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg}"],
-        // og-default.png 仅用于社交分享卡（爬虫抓取），无需离线预缓存
-        globIgnores: ["**/og-default.png"],
-        navigateFallbackDenylist: [/^\/sitemap\.xml$/i, /^\/robots\.txt$/i, /^\/rss\.xml$/i],
+        // 排除分享大图、后台大包、KaTeX 字体与文章解析器，避免首屏抢占带宽
+        globIgnores: [
+          "**/og-default.png",
+          "**/tracker.js",
+          "**/assets/katex*",
+          "**/assets/KaTeX_*",
+          "**/assets/markdown-*",
+          "**/assets/editor-*",
+          "**/assets/settings-*",
+          "**/assets/backup-*",
+          "**/assets/analytics-*",
+          "**/assets/seo-*",
+          "**/assets/dashboard-*",
+          "**/assets/media-*",
+          "**/assets/pages-*",
+          "**/assets/comments-*",
+          "**/assets/admin-*",
+        ],
+        cleanupOutdatedCaches: true,
+        navigateFallbackDenylist: [/^\/sitemap\.xml$/i, /^\/robots\.txt$/i, /^\/rss\.xml$/i, /^\/api\//i, /^\/cdn\//i],
         runtimeCaching: [
           {
             urlPattern: /\/(?:sitemap\.xml|robots\.txt|rss\.xml)$/i,
@@ -82,5 +99,14 @@ export default defineConfig({
   build: {
     outDir: "dist",
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules/lucide-react")) return "icons";
+          if (id.includes("node_modules/katex")) return "katex";
+          return undefined;
+        },
+      },
+    },
   },
 });

@@ -68,7 +68,7 @@ export async function createDatabase(env: Record<string, unknown>): Promise<IDat
   switch (provider) {
     case "d1": {
       if (!env.DB) throw new Error("缺少 D1 数据库绑定 (env.DB)");
-      const d1Adapter = new D1Adapter(env.DB as D1Database);
+      const d1Adapter = new D1Adapter(env.DB as D1Database, { autoSchemaMigration });
       if (autoSchemaMigration) {
         await d1Adapter.ensureSchema();
       } else {

@@ -33,6 +33,10 @@ export class R2Adapter implements IObjectStorage {
       contentType: object.httpMetadata?.contentType || "application/octet-stream",
       writeHeaders(headers: Headers) {
         object.writeHttpMetadata(headers);
+        headers.set("Content-Length", String(object.size));
+        if (object.httpEtag) {
+          headers.set("ETag", object.httpEtag);
+        }
         headers.set("Cache-Control", "public, max-age=31536000, immutable");
       },
     };

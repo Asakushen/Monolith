@@ -281,7 +281,7 @@ export interface IDatabase {
   getViewStats(topN?: number): Promise<ViewStats>;
 
   /* RSS / Sitemap 专用快捷方法 */
-  getRecentPublishedPosts(limit: number): Promise<Pick<Post, "slug" | "title" | "excerpt" | "content" | "createdAt" | "updatedAt">[]>;
+  getRecentPublishedPosts(limit: number): Promise<(Pick<Post, "slug" | "title" | "excerpt" | "createdAt" | "updatedAt"> & { content?: string; category?: string })[]>;
 
   /* 评论 */
   getApprovedComments(postSlug: string): Promise<Comment[]>;

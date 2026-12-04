@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { useParams } from "wouter";
 import { Link } from "wouter";
 import { Separator } from "@/components/ui/separator";
-import { renderMarkdown } from "@/lib/markdown";
+import { renderMarkdown, hasMathFormula, ensureKatexLoaded } from "@/lib/markdown";
 import { ArrowLeft } from "lucide-react";
 import { SeoHead } from "@/components/seo-head";
+import { useSiteSettings } from "@/lib/site-settings";
 
 type PageData = {
   slug: string; title: string; content: string;
@@ -14,13 +15,17 @@ type PageData = {
 
 
 export function DynamicPage() {
+  const { settings } = useSiteSettings();
   const params = useParams<{ slug: string }>();
   const [page, setPage] = useState<PageData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [htmlContent, setHtmlContent] = useState("");
 
   useEffect(() => {
     if (!params.slug) return;
+    setLoading(true);
+    setError("");
     fetch(`/api/pages/${params.slug}`)
       .then((r) => r.json())
       .then((data) => {
@@ -30,6 +35,23 @@ export function DynamicPage() {
       .catch(() => setError("页面加载失败"))
       .finally(() => setLoading(false));
   }, [params.slug]);
+
+  useEffect(() => {
+    if (!page) {
+      setHtmlContent("");
+      return undefined;
+    }
+    setHtmlContent(renderMarkdown(page.content));
+    if (!hasMathFormula(page.content)) return undefined;
+    let cancelled = false;
+    void ensureKatexLoaded().then((ok) => {
+      if (!ok || cancelled) return;
+      setHtmlContent(renderMarkdown(page.content));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [page]);
 
   if (loading) {
     return (
@@ -46,16 +68,25 @@ export function DynamicPage() {
   if (error || !page) {
     return (
       <div className="flex flex-1 items-center justify-center">
+        <SeoHead
+          title="页面不存在"
+          description="您访问的页面不存在或已被移除。"
+          siteName={settings.site_title || "浅草物语"}
+          noindex
+        />
         <h1 className="text-[20px] text-muted-foreground">{error || "页面不存在"}</h1>
       </div>
     );
   }
 
+  const siteTitle = settings.site_title || "浅草物语";
+
   return (
     <article className="mx-auto w-full max-w-[720px] py-[40px] lg:py-[56px]">
       <SeoHead
         title={page.title}
-        description={`${page.title} — Monolith 独立页面`}
+        description={`${page.title} — ${siteTitle}`}
+        siteName={siteTitle}
         url={`/page/${page.slug}`}
       />
       <Link href="/" className="mb-[32px] inline-flex items-center gap-[6px] text-[13px] text-muted-foreground/60 transition-all duration-200 hover:text-foreground hover:-translate-x-[2px] animate-fade-in">
@@ -68,7 +99,7 @@ export function DynamicPage() {
 
       <Separator className="mb-[32px] bg-border/30" />
 
-      <div className="prose-monolith animate-fade-in delay-2" dangerouslySetInnerHTML={{ __html: renderMarkdown(page.content) }} />
+      <div className="prose-monolith animate-fade-in delay-2" dangerouslySetInnerHTML={{ __html: htmlContent }} />
     </article>
   );
 }

@@ -47,7 +47,7 @@ function usePrefersReducedMotion() {
   return reduced;
 }
 
-/** 鼠标追光卡片 — 光斑跟随指针，轻微 tilt */
+/** 鼠标追光卡片 — 仅在鼠标悬停/移动时按需驱动 rAF，收敛后自动停止，移动端跳过 */
 function GlowCard({
   children,
   className = "",
@@ -62,15 +62,37 @@ function GlowCard({
   const raf = useRef<number | null>(null);
   const target = useRef({ x: 50, y: 50 });
   const current = useRef({ x: 50, y: 50 });
+  const coarsePointer = useRef(false);
+
+  useEffect(() => {
+    coarsePointer.current = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+    return () => {
+      if (raf.current !== null) {
+        cancelAnimationFrame(raf.current);
+        raf.current = null;
+      }
+    };
+  }, []);
 
   const tick = useCallback(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      raf.current = null;
+      return;
+    }
+    const dxRemaining = target.current.x - current.current.x;
+    const dyRemaining = target.current.y - current.current.y;
+    if (Math.abs(dxRemaining) < 0.05 && Math.abs(dyRemaining) < 0.05) {
+      current.current.x = target.current.x;
+      current.current.y = target.current.y;
+      raf.current = null;
+      return;
+    }
     // 非线性阻尼跟随（类似 spring 的一阶近似）
-    current.current.x += (target.current.x - current.current.x) * 0.14;
-    current.current.y += (target.current.y - current.current.y) * 0.14;
-    el.style.setProperty("--glow-x", `${current.current.x}%`);
-    el.style.setProperty("--glow-y", `${current.current.y}%`);
+    current.current.x += dxRemaining * 0.14;
+    current.current.y += dyRemaining * 0.14;
+    el.style.setProperty("--glow-x", `${current.current.x.toFixed(2)}%`);
+    el.style.setProperty("--glow-y", `${current.current.y.toFixed(2)}%`);
     const dx = (current.current.x - 50) / 50;
     const dy = (current.current.y - 50) / 50;
     el.style.setProperty("--tilt-x", `${(-dy * 4).toFixed(2)}deg`);
@@ -78,16 +100,13 @@ function GlowCard({
     raf.current = requestAnimationFrame(tick);
   }, []);
 
-  useEffect(() => {
-    if (reduced) return;
+  const scheduleTick = useCallback(() => {
+    if (reduced || coarsePointer.current || raf.current !== null) return;
     raf.current = requestAnimationFrame(tick);
-    return () => {
-      if (raf.current) cancelAnimationFrame(raf.current);
-    };
   }, [reduced, tick]);
 
   const onMove = (e: MouseEvent<HTMLDivElement>) => {
-    if (reduced) return;
+    if (reduced || coarsePointer.current) return;
     const el = ref.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
@@ -95,10 +114,12 @@ function GlowCard({
       x: ((e.clientX - r.left) / r.width) * 100,
       y: ((e.clientY - r.top) / r.height) * 100,
     };
+    scheduleTick();
   };
 
   const onLeave = () => {
     target.current = { x: 50, y: 50 };
+    scheduleTick();
   };
 
   return (

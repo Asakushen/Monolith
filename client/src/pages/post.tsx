@@ -4,7 +4,7 @@ import { Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { fetchPost, type Post } from "@/lib/api";
-import { renderMarkdown, extractHeadings } from "@/lib/markdown";
+import { renderMarkdown, extractHeadings, hasMathFormula, ensureKatexLoaded } from "@/lib/markdown";
 import { ArrowLeft, Eye, BookOpen, X } from "lucide-react";
 import { ReadingControls, useReadingPreferences } from "@/components/reading-controls";
 import { TableOfContents, ReadingProgressBar } from "@/components/toc";
@@ -28,7 +28,7 @@ function getRenderedPostCacheKey(post: Pick<Post, "slug" | "updatedAt">) {
 }
 
 export function PostPage() {
-  const { dateSettings } = useSiteSettings();
+  const { settings, dateSettings } = useSiteSettings();
   const params = useParams<{ slug: string }>();
   const [post, setPost] = useState<Post | null>(null);
   const [loading, setLoading] = useState(true);
@@ -110,6 +110,18 @@ export function PostPage() {
     });
     setHeadings(nextHeadings);
     setHtmlContent(nextHtmlContent);
+
+    if (!hasMathFormula(post.content)) return undefined;
+    let cancelled = false;
+    void ensureKatexLoaded().then((ok) => {
+      if (!ok || cancelled) return;
+      const mathHtml = renderMarkdown(post.content);
+      renderedPostCache.set(cacheKey, { headings: nextHeadings, htmlContent: mathHtml });
+      setHtmlContent(mathHtml);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [post]);
 
   // 图片渐进淡入（Intersection Observer）
@@ -160,6 +172,12 @@ export function PostPage() {
   if (error || !post) {
     return (
       <div className="flex flex-1 items-center justify-center">
+        <SeoHead
+          title="文章未找到"
+          description="您访问的文章不存在或已被移除。"
+          siteName={settings.site_title || "浅草物语"}
+          noindex
+        />
         <h1 className="text-[20px] text-muted-foreground">{error || "文章未找到"}</h1>
       </div>
     );
@@ -173,6 +191,8 @@ export function PostPage() {
         description={post.excerpt || undefined}
         url={`/posts/${post.slug}`}
         type="article"
+        image={post.coverImage || settings.site_og_image || undefined}
+        siteName={settings.site_title || "浅草物语"}
         publishedTime={post.createdAt}
         modifiedTime={post.updatedAt}
         tags={post.tags}

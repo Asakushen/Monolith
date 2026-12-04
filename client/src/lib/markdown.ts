@@ -1,7 +1,58 @@
 import { marked } from "marked";
 import hljs from "highlight.js/lib/core";
 import DOMPurify from "dompurify";
-import katex from "katex";
+import type katexType from "katex";
+
+let loadedKatex: typeof katexType | null = null;
+let katexLoadPromise: Promise<boolean> | null = null;
+
+function stripCodeBlocks(md: string): string {
+  return md.replace(/```[\s\S]*?```/g, " ").replace(/`[^`]+`/g, " ");
+}
+
+function looksLikeInlineMath(tex: string, afterDollar: string, beforeChar: string): boolean {
+  if (!tex || tex.startsWith(" ") || tex.endsWith(" ")) return false;
+  if (/[a-zA-Z0-9]/.test(beforeChar)) return false;
+  // Exclude currency pairs like "$5 到 $20"
+  if (/^\d/.test(tex) && !/[\\^_{}=+\-*/()]/.test(tex)) {
+    return false;
+  }
+  if (/^\d/.test(afterDollar)) return true;
+  return true;
+}
+
+/** 检测 Markdown 正文是否包含有效 LaTeX 数学公式 */
+export function hasMathFormula(md: string): boolean {
+  if (!md || !md.includes("$")) return false;
+  const cleaned = stripCodeBlocks(md);
+  if (/\$\$[\s\S]+?\$\$/.test(cleaned)) return true;
+  const inlineRegex = /(^|[^\\])\$([^$\n]+?)\$/g;
+  let match: RegExpExecArray | null;
+  while ((match = inlineRegex.exec(cleaned)) !== null) {
+    if (looksLikeInlineMath(match[2], match[2], match[1])) return true;
+  }
+  return false;
+}
+
+/** 按需加载 KaTeX 与样式表（单飞缓存，不阻塞首屏与非公式文章） */
+export async function ensureKatexLoaded(): Promise<boolean> {
+  if (loadedKatex) return true;
+  if (!katexLoadPromise) {
+    katexLoadPromise = Promise.all([
+      import("katex"),
+      import("katex/dist/katex.min.css"),
+    ])
+      .then(([mod]) => {
+        loadedKatex = mod.default;
+        return true;
+      })
+      .catch(() => {
+        katexLoadPromise = null;
+        return false;
+      });
+  }
+  return katexLoadPromise;
+}
 
 
 // 按需注册语言（避免打包过大）
@@ -181,16 +232,18 @@ renderer.code = ({ text, lang }: { text: string; lang?: string }) => {
   }
 };
 
+function normalizeImageHref(href: string): string {
+  const trimmed = href.trim();
+  if (/^\/\//.test(trimmed) || /^[a-z][a-z\d+.-]*:/i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith("/uploads/")) return `/cdn${trimmed}`;
+  if (trimmed.startsWith("uploads/")) return `/cdn/${trimmed}`;
+  return trimmed;
+}
+
 // 图片/视频：懒加载 + 圆角 + 视频解析
 renderer.image = ({ href, title, text }: { href: string; title?: string | null; text: string }) => {
   const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
-
-  let normalizedHref = href;
-  try {
-    normalizedHref = new URL(href, "https://monolith.local").toString();
-  } catch {
-    normalizedHref = href;
-  }
+  const normalizedHref = normalizeImageHref(href);
 
   let mediaExtension = "";
   try {
@@ -205,7 +258,7 @@ renderer.image = ({ href, title, text }: { href: string; title?: string | null; 
   // 1. 直链视频支持
   if (["mp4", "webm", "ogg", "mov"].includes(mediaExtension)) {
     return `<figure class="md-figure md-video">
-      <video src="${normalizedHref}" controls playsinline preload="metadata" class="w-full rounded-lg border border-border/20 shadow-lg bg-black/5"></video>
+      <video src="${escapeHtml(normalizedHref)}" controls playsinline preload="metadata" class="w-full rounded-lg border border-border/20 shadow-lg bg-black/5"></video>
       ${text ? `<figcaption>${escapeHtml(text)}</figcaption>` : ""}
     </figure>`;
   }
@@ -216,7 +269,7 @@ renderer.image = ({ href, title, text }: { href: string; title?: string | null; 
     const bvid = bpxMatch[1];
     return `<figure class="md-figure md-video">
       <div class="relative w-full aspect-video rounded-lg overflow-hidden border border-border/20 shadow-lg">
-        <iframe src="//player.bilibili.com/player.html?bvid=${bvid}&page=1&high_quality=1&danmaku=0" scrolling="no" border="0" frameborder="no" framespacing="0" allowfullscreen="true" class="absolute inset-0 w-full h-full"></iframe>
+        <iframe src="//player.bilibili.com/player.html?bvid=${bvid}&page=1&high_quality=1&danmaku=0" loading="lazy" scrolling="no" border="0" frameborder="no" framespacing="0" allowfullscreen="true" class="absolute inset-0 w-full h-full"></iframe>
       </div>
       ${text ? `<figcaption>${escapeHtml(text)}</figcaption>` : ""}
     </figure>`;
@@ -228,14 +281,14 @@ renderer.image = ({ href, title, text }: { href: string; title?: string | null; 
     const ytid = ytMatch[1];
     return `<figure class="md-figure md-video">
       <div class="relative w-full aspect-video rounded-lg overflow-hidden border border-border/20 shadow-lg">
-        <iframe src="https://www.youtube.com/embed/${ytid}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen class="absolute inset-0 w-full h-full"></iframe>
+        <iframe src="https://www.youtube.com/embed/${ytid}" loading="lazy" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen class="absolute inset-0 w-full h-full"></iframe>
       </div>
       ${text ? `<figcaption>${escapeHtml(text)}</figcaption>` : ""}
     </figure>`;
   }
 
-  // 默认图片渲染 — 懒加载 + 渐进淡入
-  return `<figure class="md-figure"><img src="${normalizedHref}" alt="${escapeHtml(text)}" loading="lazy" decoding="async" data-lazy-img${titleAttr} class="lazy-img"/>${text ? `<figcaption>${escapeHtml(text)}</figcaption>` : ""}</figure>`;
+  // 默认图片渲染 — 懒加载 + 渐进淡入（保持相对路径如 /cdn/uploads/... 原样）
+  return `<figure class="md-figure"><img src="${escapeHtml(normalizedHref)}" alt="${escapeHtml(text)}" loading="lazy" decoding="async" data-lazy-img${titleAttr} class="lazy-img"/>${text ? `<figcaption>${escapeHtml(text)}</figcaption>` : ""}</figure>`;
 };
 
 // 表格：响应式包裹（兼容 marked v15+ 的 token 结构）
@@ -303,17 +356,20 @@ function escapeHtml(s: string): string {
 }
 
 /**
- * u6570u5b66u516cu5f0fu9884u5904u7406uff1au5728 Markdown u89e3u6790u524du5c06 LaTeX u516cu5f0fu8f6cu4e3a KaTeX HTML
- * u652fu6301 $$...$$ u5757u7ea7u548c $...$ u884cu5185u516cu5f0f
+ * 数学公式预处理：若 KaTeX 已按需加载，则在 Markdown 解析前将 LaTeX 公式转为 KaTeX HTML
+ * 支持 $$...$$ 块级与 $...$ 行内公式（自动避开货币金额如 $5 到 $20）
  */
 function renderMath(md: string): string {
-  // u4fddu62a4u4ee3u7801u5757u548cu884cu5185u4ee3u7801uff0cu907fu514du5176u4e2du7684 $ u88abu8befu89e3u4e3au516cu5f0f
+  if (!loadedKatex || !md.includes("$")) return md;
+  const katex = loadedKatex;
+
+  // 保护代码块和行内代码，避免其中的 $ 被误解析为公式
   const preserved: string[] = [];
   const ph = (s: string) => { preserved.push(s); return `\x00MATH_GUARD_${preserved.length - 1}\x00`; };
   md = md.replace(/```[\s\S]*?```/g, ph);
   md = md.replace(/`[^`]+`/g, ph);
 
-  // u5757u7ea7u516cu5f0fuff1a$$...$$
+  // 块级公式：$$...$$
   md = md.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => {
     try {
       return katex.renderToString(tex.trim(), { displayMode: true, throwOnError: false });
@@ -321,24 +377,23 @@ function renderMath(md: string): string {
       return `<pre class="math-error">${escapeHtml(tex)}</pre>`;
     }
   });
-  // u884cu5185u516cu5f0fuff1a$...$uff08u907fu514du5339u914du8d27u5e01u7b26u53f7u5982 $100uff09
-  md = md.replace(/(?<!\\)\$([^$\n]+?)\$/g, (_, tex) => {
+  // 行内公式：$...$（避免匹配货币符号如 $5 到 $20）
+  md = md.replace(/(^|[^\\])\$([^$\n]+?)\$/g, (full, prefix, tex) => {
+    if (!looksLikeInlineMath(tex, tex, prefix)) return full;
     try {
-      return katex.renderToString(tex.trim(), { displayMode: false, throwOnError: false });
+      return `${prefix}${katex.renderToString(tex.trim(), { displayMode: false, throwOnError: false })}`;
     } catch {
-      return `<code class="math-error">${escapeHtml(tex)}</code>`;
+      return `${prefix}<code class="math-error">${escapeHtml(tex)}</code>`;
     }
   });
 
-  // u8fd8u539fu4fddu62a4u7684u4ee3u7801u5757
-  md = md.replace(/\x00MATH_GUARD_(\d+)\x00/g, (_, i) => preserved[parseInt(i)]);
+  // 还原保护的代码块
+  md = md.replace(/\x00MATH_GUARD_(\d+)\x00/g, (_, i) => preserved[parseInt(i, 10)]);
   return md;
 }
 
 /**
- * u6e32u67d3 Markdown u4e3a HTMLuff08u5df2u901au8fc7 DOMPurify u51c0u5316uff0cu9632 XSSuff09
- * u652fu6301uff1au6807u9898/u7c97u4f53/u659cu4f53/u5220u9664u7ebf/u94feu63a5/u56feu7247/u4ee3u7801u5757(u9ad8u4eae)/u884cu5185u4ee3u7801/
- *       u8868u683c/u4efbu52a1u5217u8868/u6709u5e8fu65e0u5e8fu5217u8868/u5f15u7528/u5206u9694u7ebf/u811au6ce8/u6570u5b66u516cu5f0f(KaTeX)
+ * 渲染 Markdown 为 HTML（已通过 DOMPurify 净化，防 XSS）
  */
 export function renderMarkdown(md: string): string {
   const mathProcessed = renderMath(md);

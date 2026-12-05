@@ -18,7 +18,7 @@ export const onRequest: PagesFunction<ApiEnv> = async (context) => {
   const url = new URL(context.request.url);
   if (method === "GET") {
     return fetchWithEdgeCache(context, `${url.origin}/sitemap.xml`, 600, async () => {
-      const res = await fetchBackend(context.env, "/sitemap.xml", {
+      const res = await fetchBackend(context.env, url, "/sitemap.xml", {
         method: "GET",
         headers: { Accept: "application/xml, text/xml" },
       });
@@ -26,7 +26,7 @@ export const onRequest: PagesFunction<ApiEnv> = async (context) => {
     });
   }
 
-  const res = await fetchBackend(context.env, "/sitemap.xml", {
+  const res = await fetchBackend(context.env, url, "/sitemap.xml", {
     method: "HEAD",
     headers: { Accept: "application/xml, text/xml" },
   });

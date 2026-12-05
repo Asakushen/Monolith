@@ -53,7 +53,7 @@ export const onRequest: PagesFunction<ApiEnv> = async (context) => {
       cacheUrl,
       cacheTtl,
       async () => {
-        const res = await fetchBackend(context.env, pathWithQuery, {
+        const res = await fetchBackend(context.env, url, pathWithQuery, {
           method: "GET",
           headers: {
             Accept: context.request.headers.get("Accept") || "application/json",
@@ -80,7 +80,7 @@ export const onRequest: PagesFunction<ApiEnv> = async (context) => {
     return cached;
   }
 
-  const res = await fetchBackend(context.env, pathWithQuery, {
+  const res = await fetchBackend(context.env, url, pathWithQuery, {
     method: context.request.method,
     headers: context.request.headers,
     body: method !== "GET" && method !== "HEAD" ? context.request.body : undefined,

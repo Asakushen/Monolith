@@ -18,7 +18,7 @@ export const onRequest: PagesFunction<ApiEnv> = async (context) => {
   const url = new URL(context.request.url);
   if (method === "GET") {
     return fetchWithEdgeCache(context, `${url.origin}/rss.xml`, 600, async () => {
-      const res = await fetchBackend(context.env, "/rss.xml", {
+      const res = await fetchBackend(context.env, url, "/rss.xml", {
         method: "GET",
         headers: { Accept: "application/rss+xml, application/xml, text/xml" },
       });
@@ -26,7 +26,7 @@ export const onRequest: PagesFunction<ApiEnv> = async (context) => {
     });
   }
 
-  const res = await fetchBackend(context.env, "/rss.xml", {
+  const res = await fetchBackend(context.env, url, "/rss.xml", {
     method: "HEAD",
     headers: { Accept: "application/rss+xml, application/xml, text/xml" },
   });

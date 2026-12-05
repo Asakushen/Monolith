@@ -99,7 +99,7 @@ async function tryInjectFriendLinks(
       `${url.origin}/api/friends`,
       120,
       async () => {
-        const res = await fetchBackend(context.env, "/api/friends", {
+        const res = await fetchBackend(context.env, url, "/api/friends", {
           headers: { Accept: "application/json", "User-Agent": "MonolithFriendLinkPrerender/1.0" },
         });
         return res ?? new Response("[]", { status: 503 });
@@ -194,7 +194,7 @@ async function fetchPublicSettingsCached(
 ): Promise<PublicSeoSettings> {
   try {
     const res = await fetchWithEdgeCache(context, `${origin}/api/settings/public`, 60, async () => {
-      const r = await fetchBackend(context.env, "/api/settings/public", {
+      const r = await fetchBackend(context.env, origin, "/api/settings/public", {
         headers: { "User-Agent": "Monolith-Prerender/1.0" },
       });
       return r ?? new Response("{}", { status: 503 });
@@ -307,7 +307,7 @@ const prerender: PagesFunction<Env> = async (context) => {
   if (postMatch) {
     const slug = postMatch[1];
     try {
-      const apiRes = await fetchBackend(context.env, `/api/posts/${encodeURIComponent(slug)}`, {
+      const apiRes = await fetchBackend(context.env, request.url, `/api/posts/${encodeURIComponent(slug)}`, {
         headers: {
           "User-Agent": "Monolith-Prerender/1.0",
           "X-Monolith-Prerender": "1",
@@ -403,7 +403,7 @@ const prerender: PagesFunction<Env> = async (context) => {
   if (pageMatch) {
     const slug = pageMatch[1];
     try {
-      const apiRes = await fetchBackend(context.env, `/api/pages/${encodeURIComponent(slug)}`, {
+      const apiRes = await fetchBackend(context.env, request.url, `/api/pages/${encodeURIComponent(slug)}`, {
         headers: { "User-Agent": "Monolith-Prerender/1.0" },
       });
       if (!apiRes) return context.next();
@@ -498,7 +498,7 @@ const prerender: PagesFunction<Env> = async (context) => {
     let listHtml = "";
     if (pathname === "/" || pathname === "/archive") {
       const postsRes = await fetchWithEdgeCache(context, `${siteOrigin}/api/posts`, 60, async () => {
-        const r = await fetchBackend(context.env, "/api/posts", {
+        const r = await fetchBackend(context.env, request.url, "/api/posts", {
           headers: { "User-Agent": "Monolith-Prerender/1.0" },
         });
         return r ?? new Response("[]", { status: 503 });

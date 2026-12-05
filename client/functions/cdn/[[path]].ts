@@ -34,7 +34,7 @@ export const onRequest: PagesFunction<ApiEnv> = async (context) => {
     }
   }
 
-  const res = await fetchBackend(context.env, `${url.pathname}${url.search}`, {
+  const res = await fetchBackend(context.env, url, `${url.pathname}${url.search}`, {
     method,
     headers: { Accept: context.request.headers.get("Accept") || "*/*" },
   });

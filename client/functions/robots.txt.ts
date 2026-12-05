@@ -18,7 +18,7 @@ export const onRequest: PagesFunction<ApiEnv> = async (context) => {
   const url = new URL(context.request.url);
   if (method === "GET") {
     return fetchWithEdgeCache(context, `${url.origin}/robots.txt`, 3600, async () => {
-      const res = await fetchBackend(context.env, "/robots.txt", {
+      const res = await fetchBackend(context.env, url, "/robots.txt", {
         method: "GET",
         headers: { Accept: "text/plain" },
       });
@@ -26,7 +26,7 @@ export const onRequest: PagesFunction<ApiEnv> = async (context) => {
     });
   }
 
-  const res = await fetchBackend(context.env, "/robots.txt", {
+  const res = await fetchBackend(context.env, url, "/robots.txt", {
     method: "HEAD",
     headers: { Accept: "text/plain" },
   });

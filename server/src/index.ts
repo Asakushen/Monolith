@@ -703,7 +703,7 @@ app.get("/api/posts/:slug", async (c) => {
       c.req.header("X-Monolith-Prerender") === "1" ||
       ua.includes("monolith-prerender") ||
       ua.includes("monolithfriendlinkprerender");
-    const deviceType = /bot|crawl|spider|slurp|micromessenger|qq\/|weibo|bingpreview/i.test(ua)
+    const deviceType = /bot|crawl|spider|slurp|googleother|google-extended|bingpreview|facebookexternalhit|twitterbot|slackbot|telegrambot|whatsapp|discordbot/i.test(ua)
       ? "bot"
       : /mobile|android|iphone/i.test(ua)
         ? "mobile"

@@ -19,15 +19,19 @@ export function buildTargetUrl(backend: string, request: Request): string {
 
 export async function fetchBackend(
   env: ApiEnv,
+  requestUrl: string | URL,
   pathWithQuery: string,
   init?: RequestInit,
 ): Promise<Response | null> {
+  const normalizedPath = pathWithQuery.startsWith("/") ? pathWithQuery : `/${pathWithQuery}`;
   if (env.API) {
-    return env.API.fetch(new Request(`https://monolith-server.internal${pathWithQuery}`, init));
+    // Service Binding 决定目标 Worker；保留原始请求的公开 origin，避免回退内部占位域名。
+    const publicOrigin = (requestUrl instanceof URL ? requestUrl : new URL(requestUrl)).origin;
+    return env.API.fetch(new Request(`${publicOrigin}${normalizedPath}`, init));
   }
   const backend = getBackendUrl(env);
   if (!backend) return null;
-  return fetch(`${backend}${pathWithQuery}`, init);
+  return fetch(`${backend}${normalizedPath}`, init);
 }
 
 export function getEdgeCache(): Cache | null {

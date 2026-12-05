@@ -157,6 +157,14 @@ test("GET /api/posts/:slug skips view_count increment for bots and prerender req
   );
   assert.equal(r1.status, 200);
 
+  const rGoogleOther = await app.request(
+    "/api/posts/bot-check",
+    { headers: { "User-Agent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GoogleOther) Chrome/120.0.0.0 Safari/537.36" } },
+    env as never,
+    ctx as never,
+  );
+  assert.equal(rGoogleOther.status, 200);
+
   const r2 = await app.request(
     "/api/posts/bot-check",
     { headers: { "User-Agent": "Monolith-Prerender/1.0", "X-Monolith-Prerender": "1" } },
@@ -176,4 +184,27 @@ test("GET /api/posts/:slug skips view_count increment for bots and prerender req
   await Promise.allSettled(pending);
   const postAfter = await adapter.getPostBySlug("bot-check");
   assert.equal(postAfter?.viewCount, 1, "Only real browser hit should increment view_count");
+
+  const inAppUa = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) MicroMessenger/8.0.50 DingTalk/7.5";
+  const rInApp = await app.request(
+    "/api/posts/bot-check",
+    { headers: { "User-Agent": inAppUa } },
+    env as never,
+    ctx as never,
+  );
+  assert.equal(rInApp.status, 200);
+  await Promise.allSettled(pending);
+  const postAfterInApp = await adapter.getPostBySlug("bot-check");
+  assert.equal(postAfterInApp?.viewCount, 2, "In-app browser readers must still increment view_count");
+
+  const rInAppPrerender = await app.request(
+    "/api/posts/bot-check",
+    { headers: { "User-Agent": inAppUa, "X-Monolith-Prerender": "1" } },
+    env as never,
+    ctx as never,
+  );
+  assert.equal(rInAppPrerender.status, 200);
+  await Promise.allSettled(pending);
+  const postAfterInAppPrerender = await adapter.getPostBySlug("bot-check");
+  assert.equal(postAfterInAppPrerender?.viewCount, 2, "Prerender requests with in-app UAs must skip view writes");
 });

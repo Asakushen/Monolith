@@ -2,37 +2,12 @@ import { marked } from "marked";
 import hljs from "highlight.js/lib/core";
 import DOMPurify from "dompurify";
 import type katexType from "katex";
+import { hasMathFormula, replaceMathFormulas } from "./markdown-math";
+
+export { hasMathFormula };
 
 let loadedKatex: typeof katexType | null = null;
 let katexLoadPromise: Promise<boolean> | null = null;
-
-function stripCodeBlocks(md: string): string {
-  return md.replace(/```[\s\S]*?```/g, " ").replace(/`[^`]+`/g, " ");
-}
-
-function looksLikeInlineMath(tex: string, afterDollar: string, beforeChar: string): boolean {
-  if (!tex || tex.startsWith(" ") || tex.endsWith(" ")) return false;
-  if (/[a-zA-Z0-9]/.test(beforeChar)) return false;
-  // Exclude currency pairs like "$5 到 $20"
-  if (/^\d/.test(tex) && !/[\\^_{}=+\-*/()]/.test(tex)) {
-    return false;
-  }
-  if (/^\d/.test(afterDollar)) return true;
-  return true;
-}
-
-/** 检测 Markdown 正文是否包含有效 LaTeX 数学公式 */
-export function hasMathFormula(md: string): boolean {
-  if (!md || !md.includes("$")) return false;
-  const cleaned = stripCodeBlocks(md);
-  if (/\$\$[\s\S]+?\$\$/.test(cleaned)) return true;
-  const inlineRegex = /(^|[^\\])\$([^$\n]+?)\$/g;
-  let match: RegExpExecArray | null;
-  while ((match = inlineRegex.exec(cleaned)) !== null) {
-    if (looksLikeInlineMath(match[2], match[2], match[1])) return true;
-  }
-  return false;
-}
 
 /** 按需加载 KaTeX 与样式表（单飞缓存，不阻塞首屏与非公式文章） */
 export async function ensureKatexLoaded(): Promise<boolean> {
@@ -362,34 +337,15 @@ function escapeHtml(s: string): string {
 function renderMath(md: string): string {
   if (!loadedKatex || !md.includes("$")) return md;
   const katex = loadedKatex;
-
-  // 保护代码块和行内代码，避免其中的 $ 被误解析为公式
-  const preserved: string[] = [];
-  const ph = (s: string) => { preserved.push(s); return `\x00MATH_GUARD_${preserved.length - 1}\x00`; };
-  md = md.replace(/```[\s\S]*?```/g, ph);
-  md = md.replace(/`[^`]+`/g, ph);
-
-  // 块级公式：$$...$$
-  md = md.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => {
+  return replaceMathFormulas(md, (tex, displayMode) => {
     try {
-      return katex.renderToString(tex.trim(), { displayMode: true, throwOnError: false });
+      return katex.renderToString(tex, { displayMode, throwOnError: false });
     } catch {
-      return `<pre class="math-error">${escapeHtml(tex)}</pre>`;
+      return displayMode
+        ? `<pre class="math-error">${escapeHtml(tex)}</pre>`
+        : `<code class="math-error">${escapeHtml(tex)}</code>`;
     }
   });
-  // 行内公式：$...$（避免匹配货币符号如 $5 到 $20）
-  md = md.replace(/(^|[^\\])\$([^$\n]+?)\$/g, (full, prefix, tex) => {
-    if (!looksLikeInlineMath(tex, tex, prefix)) return full;
-    try {
-      return `${prefix}${katex.renderToString(tex.trim(), { displayMode: false, throwOnError: false })}`;
-    } catch {
-      return `${prefix}<code class="math-error">${escapeHtml(tex)}</code>`;
-    }
-  });
-
-  // 还原保护的代码块
-  md = md.replace(/\x00MATH_GUARD_(\d+)\x00/g, (_, i) => preserved[parseInt(i, 10)]);
-  return md;
 }
 
 /**

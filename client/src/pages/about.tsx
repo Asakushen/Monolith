@@ -357,7 +357,7 @@ export function AboutPage() {
           <div className="relative">
             <div className="absolute -inset-1 rounded-2xl bg-gradient-to-br from-blue-500/30 via-emerald-400/20 to-violet-500/30 opacity-60 blur-md group-hover:opacity-90 transition-opacity duration-700" />
             <img
-              src="https://pic1.imgdb.cn/item/687e291958cb8da5c8ca019b.webp"
+              src="https://s3.bxxb.de/img/20261208/ea49384244fc6aad3dd8fb010ae24ff4.webp"
               className="relative w-32 h-32 md:w-36 md:h-36 rounded-2xl border-2 border-border/80 shadow-2xl object-cover transform group-hover:scale-105 transition-transform duration-500"
               alt="avatar"
             />
@@ -527,31 +527,31 @@ export function AboutPage() {
             {[
               {
                 name: "CLANNAD",
-                src: "https://pic.imgdb.cn/item/658d73d2c458853aef9a8db7.png",
+                src: "https://s3.bxxb.de/img/20261208/897910fc1cd871c6aa7f9b7776bd4d4f.webp",
                 url: "https://www.bilibili.com/bangumi/play/ss1177",
                 desc: "写作CL，读作人生",
               },
               {
                 name: "我们仍未知道那天所看见的花的名字。",
-                src: "https://pic.imgdb.cn/item/658d7433c458853aef9c901b.jpg",
+                src: "https://s3.bxxb.de/img/20261208/7984f4f298bd63dc0b6f826a7aa2368c.webp",
                 url: "https://www.bilibili.com/bangumi/play/ss835",
                 desc: "盛夏里的泪水与救赎",
               },
               {
                 name: "紫罗兰永恒花园",
-                src: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21827-ubzq619ZA2E9.png",
+                src: "https://s3.bxxb.de/img/20261208/6908f2e5eaa3bc9d5701ba6d03a4ea0d.webp",
                 url: "https://www.bilibili.com/bangumi/media/md8892/",
                 desc: "极致作画与细腻的爱",
               },
               {
                 name: "可塑性记忆",
-                src: "https://cdn.jsdelivr.net/gh/Asakushen/pic@main/2023/12/28/13bd0b.png",
+                src: "https://s3.bxxb.de/img/20261208/feaa7cd9e192d44205c952c9c3f8ebb5.webp",
                 url: "https://www.bilibili.com/bangumi/play/ss1552",
                 desc: "关于时光与告别的浪漫",
               },
               {
                 name: "孤独摇滚！",
-                src: "https://cdn.jsdelivr.net/gh/Asakushen/pic@main/2023/12/28/69733d.png",
+                src: "https://s3.bxxb.de/img/20261208/36090ec2ffa4e75f3ac07b68794f3897.webp",
                 url: "https://www.bilibili.com/bangumi/play/ss43164",
                 desc: "社恐人的摇滚乌托邦",
               },

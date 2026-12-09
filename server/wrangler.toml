@@ -21,6 +21,8 @@ IMGBED_UPLOAD_URL = "https://pic.bxyz.de/api/v1/upload"
 IMGBED_AUTH_STYLE = "bearer"
 IMGBED_JSON_PATH = "data.links.url"
 IMGBED_MANAGE_API = "lsky"
+IMGBED_PUBLIC_ORIGIN = "https://s3.bxxb.de"
+IMGBED_DEFAULT_UPLOAD = "true"
 
 # D1 数据库绑定
 [[d1_databases]]

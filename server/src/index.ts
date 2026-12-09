@@ -55,6 +55,8 @@ type Bindings = {
   DB_PROVIDER?: string;
   AUTO_SCHEMA_MIGRATION?: string;
   STORAGE_PROVIDER?: string;
+  IMGBED_DEFAULT_UPLOAD?: string; // 为 "true" 时 /api/admin/upload 直传 IMGBED_*，保留主存储承载 backups/ 与历史 /cdn/*
+  IMGBED_PUBLIC_ORIGIN?: string; // 可选：上传域与公开直链域分离时供 ImgbedAdapter.ownsUrl 去重判定
   WEBHOOK_URLS?: string; // 逗号分隔的 Webhook 目标地址
   RESEND_API_KEY?: string;
   RESEND_FROM?: string;
@@ -3135,8 +3137,13 @@ app.post("/api/admin/upload", async (c) => {
   const ext = file.name.split(".").pop() || "png";
   const key = `uploads/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
 
-  const storage = c.get("storage");
-  const { url: publicUrl } = await storage.put(key, file.stream(), { contentType: file.type });
+  let targetStorage = c.get("storage");
+  if (c.env.IMGBED_DEFAULT_UPLOAD === "true" && !(targetStorage instanceof ImgbedAdapter)) {
+    const imgbedResolved = resolveTransferImgbed(c);
+    if (!imgbedResolved.ok) return imgbedResolved.response;
+    targetStorage = imgbedResolved.imgbed;
+  }
+  const { url: publicUrl } = await targetStorage.put(key, file.stream(), { contentType: file.type });
 
   // 图床等直传后端返回公开直链；R2/S3 沿用 /cdn/:key
   return c.json({ url: publicUrl || `/cdn/${key}`, key });

@@ -2556,7 +2556,7 @@
 
   /* --- 阅读主题覆写（完整映射纸面、卡片、浮层与排版变量）--- */
 
-  html[data-reading-theme="sepia"] {
+  :root[data-reading-theme="sepia"]:not(._r1):not(._r2) {
     color-scheme: light;
     --background: #f4ece3;
     --card: #ece2d5;
@@ -2593,6 +2593,7 @@
     --code-text: #3a2e23;
     --code-line-num-bg: #ebe1d3;
     --fluid-l1: #ede4d7;
+    --fluid-l2: #ede4d7;
     --fluid-l3: rgba(236, 226, 213, 0.96);
   }
   html[data-reading-theme="sepia"] body {
@@ -2613,7 +2614,7 @@
     text-decoration-color: rgba(143, 87, 41, 0.45) !important;
   }
 
-  html[data-reading-theme="dark"] {
+  :root[data-reading-theme="dark"]:not(._r1):not(._r2) {
     color-scheme: dark;
     --background: #16171a;
     --card: #1f2126;
@@ -2641,6 +2642,7 @@
     --code-text: #dcdfe4;
     --code-line-num-bg: #121316;
     --fluid-l1: #1e2025;
+    --fluid-l2: #1e2025;
     --fluid-l3: rgba(31, 33, 38, 0.94);
   }
   html[data-reading-theme="dark"] body {
@@ -2657,7 +2659,7 @@
     color: #ffffff !important;
   }
 
-  html[data-reading-theme="light"] {
+  :root[data-reading-theme="light"]:not(._r1):not(._r2) {
     color-scheme: light;
     --background: #f8f9fa;
     --card: #ffffff;
@@ -2685,6 +2687,7 @@
     --code-text: #24292f;
     --code-line-num-bg: #eff1f4;
     --fluid-l1: #ffffff;
+    --fluid-l2: #ffffff;
     --fluid-l3: rgba(255, 255, 255, 0.96);
   }
   html[data-reading-theme="light"] body {
@@ -2841,8 +2844,8 @@
   background:
     linear-gradient(145deg, rgba(91, 108, 249, 0.22) 0%, rgba(157, 124, 248, 0.14) 100%),
     rgba(22, 24, 42, 0.76);
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   box-shadow:
     0 8px 18px -8px rgba(0, 0, 0, 0.48),
     inset 0 1px 0 rgba(255, 255, 255, 0.16);

@@ -554,8 +554,8 @@ html[data-theme="fluid"][data-reading-theme] body::after {
   background: var(--fluid-l1);
   border: 1px solid var(--border-subtle);
   border-radius: var(--fluid-panel-radius);
-  backdrop-filter: blur(14px) saturate(1.35);
   -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  backdrop-filter: blur(14px) saturate(1.35);
   box-shadow: var(--fluid-inset-soft), var(--shadow-e1);
 }
 
@@ -567,8 +567,8 @@ html[data-theme="fluid"][data-reading-theme] body::after {
   background: var(--fluid-sheen), var(--fluid-l2);
   border: 1px solid transparent;
   border-radius: var(--fluid-card-radius);
-  backdrop-filter: blur(18px) saturate(1.45);
   -webkit-backdrop-filter: blur(18px) saturate(1.45);
+  backdrop-filter: blur(18px) saturate(1.45);
   box-shadow: var(--fluid-inset-top), var(--shadow-glass);
   transition: transform 320ms var(--spring-medium), box-shadow 320ms var(--ease-standard), background 240ms ease;
 }
@@ -623,8 +623,8 @@ html[data-theme="fluid"][data-reading-theme] body::after {
 /* ── L3 高实度悬浮遮挡层（Header、弹窗、Cookie 条、阅读偏好、搜索、抽屉）── */
 [data-theme="fluid"] .app-header {
   background: var(--material-tint);
-  backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturate));
   -webkit-backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturate));
+  backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturate));
   border-bottom-color: var(--border);
 }
 
@@ -634,8 +634,8 @@ html[data-theme="fluid"][data-reading-theme] body::after {
   background: var(--fluid-l3);
   border-color: var(--border);
   border-radius: var(--fluid-card-radius);
-  backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturate));
   -webkit-backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturate));
+  backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturate));
   box-shadow: var(--fluid-inset-soft), var(--shadow-e3);
 }
 
@@ -643,8 +643,8 @@ html[data-theme="fluid"][data-reading-theme] body::after {
 [data-theme="fluid"] [data-slot="sheet-content"] {
   background: var(--fluid-l3);
   border-color: var(--border);
-  backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturate));
   -webkit-backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturate));
+  backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturate));
 }
 
 /* ── 标签、Hero 按钮、SparkLine、About 圆角、系列导航 ── */
@@ -659,8 +659,8 @@ html[data-theme="fluid"][data-reading-theme] body::after {
   background: var(--fluid-l1);
   border-color: var(--border-subtle);
   border-radius: 8px;
-  backdrop-filter: blur(12px) saturate(1.3);
   -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  backdrop-filter: blur(12px) saturate(1.3);
   color: var(--foreground-secondary);
 }
 
@@ -679,8 +679,8 @@ html[data-theme="fluid"][data-reading-theme] body::after {
 }
 
 [data-theme="fluid"] .series-nav {
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   border-radius: var(--fluid-panel-radius);
 }
 

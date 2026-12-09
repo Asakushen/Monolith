@@ -34,25 +34,32 @@ test("createDatabase caches verified D1 schema baseline per binding without cros
 
 test("an aborted or never-settling initial baseline check does not poison subsequent createDatabase calls", async () => {
   const sqlite = createBaselineSqlite();
-  let stallFirst = true;
+  let stallPending = true;
+  let stalledHits = 0;
   const mock = createTrackingMockD1(sqlite);
   const flakyBinding = {
     prepare(query: string) {
       const stmt = mock.d1.prepare(query);
-      const origRun = stmt.run.bind(stmt);
-      stmt.run = () => {
-        if (stallFirst) {
-          return new Promise(() => {});
-        }
-        return origRun();
-      };
+      const wrap = <T extends (...args: unknown[]) => Promise<unknown>>(fn: T) =>
+        (...args: unknown[]) => {
+          if (stallPending) {
+            stalledHits += 1;
+            return new Promise<never>(() => {});
+          }
+          return fn(...args);
+        };
+      stmt.run = wrap(stmt.run.bind(stmt)) as typeof stmt.run;
+      stmt.all = wrap(stmt.all.bind(stmt)) as typeof stmt.all;
+      stmt.raw = wrap(stmt.raw.bind(stmt)) as typeof stmt.raw;
       return stmt;
     },
   };
 
   // 模拟首个请求在 ensureSchemaBaseline 完成前被中止（Promise 永不 settle）
   void createDatabase({ DB: flakyBinding, AUTO_SCHEMA_MIGRATION: "false" });
-  stallFirst = false;
+  await new Promise((r) => setTimeout(r, 10));
+  assert.ok(stalledHits > 0, "first request must have entered D1 baseline check and stalled");
+  stallPending = false;
 
   const db = await createDatabase({ DB: flakyBinding, AUTO_SCHEMA_MIGRATION: "false" });
   assert.ok(db);

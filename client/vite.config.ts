@@ -25,8 +25,8 @@ export default defineConfig({
         display: "standalone",
         lang: "zh-CN",
         description: "浅草物语是一个专注于全栈工程、云与边缘原生、以及数字生活的个人数字化空间。",
-        theme_color: "#0d0b1a",
-        background_color: "#0d0b1a",
+        theme_color: "#080b13",
+        background_color: "#080b13",
         icons: [
           {
             src: "icon-192.png",

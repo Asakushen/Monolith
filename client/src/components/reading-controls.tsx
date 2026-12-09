@@ -86,7 +86,7 @@ export function ReadingControls({
     >
       {/* 选项面板 (Popover) */}
       {isOpen && (
-        <div className="w-[min(280px,calc(100vw-32px))] origin-bottom-right rounded-md border border-border/30 bg-card/88 p-[18px] shadow-2xl backdrop-blur-xl animate-scale-in">
+        <div className="glass-overlay w-[min(280px,calc(100vw-32px))] origin-bottom-right rounded-md border border-border/30 bg-card/88 p-[18px] shadow-2xl backdrop-blur-xl animate-scale-in">
           <div className="mb-[16px] flex items-center justify-between">
             <span className="text-[14px] font-medium tracking-normal">阅读偏好</span>
             <button

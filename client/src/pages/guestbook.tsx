@@ -147,7 +147,7 @@ export function GuestbookPage() {
           ) : (
             <div className="space-y-[10px]">
               {messages.map((message) => (
-                <article key={message.id} className="rounded-md border border-border/25 bg-card/10 p-[14px]">
+                <article key={message.id} className="glass-panel rounded-md border border-border/25 bg-card/10 p-[14px]">
                   <div className="flex items-start gap-[12px]">
                     <div className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-md border border-border/20 bg-background/40 text-[15px] font-semibold text-muted-foreground">
                       {getInitial(message.authorName)}
@@ -181,7 +181,7 @@ export function GuestbookPage() {
           )}
         </section>
 
-        <aside className="h-fit rounded-md border border-border/25 bg-card/10 p-[16px]">
+        <aside className="glass-panel h-fit rounded-md border border-border/25 bg-card/10 p-[16px]">
           <h2 className="mb-[12px] text-[14px] font-medium text-foreground">写留言</h2>
           <form className="space-y-[10px]" onSubmit={submit}>
             <input

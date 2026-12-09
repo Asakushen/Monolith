@@ -85,7 +85,7 @@ export function Hero({
               {kicker}
             </p>
           )}
-          <h1 className="font-heading text-[32px] font-semibold leading-[0.98] tracking-[-0.04em] text-foreground sm:text-[40px] lg:text-[48px]">
+          <h1 className="font-heading text-[32px] font-semibold leading-[1.05] tracking-[-0.01em] [text-wrap:balance] text-foreground sm:text-[40px] lg:text-[48px]">
             {title}
           </h1>
           <p className="mt-[10px] max-w-[520px] text-[13.5px] leading-[1.65] text-muted-foreground/75 sm:text-[14.5px]">
@@ -99,7 +99,7 @@ export function Hero({
               <a
                 key={`${item.label}-${item.href}`}
                 href={item.href}
-                className="inline-flex min-h-[36px] items-center rounded-md border border-border/16 bg-background/28 px-[11px] text-[12.5px] text-muted-foreground/70 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-[1px] hover:border-border/34 hover:bg-card/20 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-[32px]"
+                className="hero-action-chip inline-flex min-h-[36px] items-center rounded-md border border-border/16 bg-background/28 px-[11px] text-[12.5px] text-muted-foreground transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-[1px] hover:border-border/34 hover:bg-card/20 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-[32px]"
               >
                 {item.label}
               </a>

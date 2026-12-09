@@ -24,8 +24,8 @@ const THEME_COOKIE = "monolith_site_theme";
 const THEME_EVENT = "monolith:theme-change";
 
 const THEME_COLOR: Record<"dark" | "light", Record<Theme, string>> = {
-  dark: { apple: "#141418", pixel: "#16121c", classic: "#0d1117", fluid: "#0d0b1a" },
-  light: { apple: "#f5f5f7", pixel: "#fbf7ff", classic: "#f6f8fa", fluid: "#f6f4fb" },
+  dark: { apple: "#141418", pixel: "#16121c", classic: "#0d1117", fluid: "#080b13" },
+  light: { apple: "#f5f5f7", pixel: "#fbf7ff", classic: "#f6f8fa", fluid: "#f7f6fc" },
 };
 
 export function normalizeTheme(value: unknown): Theme {
@@ -113,10 +113,29 @@ export function applySiteTheme(
 ): void {
   const effective = effectiveThemeMode(mode);
   const root = document.documentElement;
+  const prevMode = root.getAttribute("data-mode");
+  const prevDesign = root.getAttribute("data-theme");
+  const switching = Boolean(prevMode || prevDesign) && (prevMode !== effective || prevDesign !== design);
+
+  if (switching) {
+    root.classList.add("theme-transitioning");
+  }
   root.setAttribute("data-mode", effective);
   root.setAttribute("data-theme", design);
   // 清理历史版本遗留的风格轴属性（fluid 已移除）
   root.removeAttribute("data-style");
+  if (switching) {
+    void root.offsetHeight;
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          root.classList.remove("theme-transitioning");
+        });
+      });
+    } else {
+      root.classList.remove("theme-transitioning");
+    }
+  }
 
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", THEME_COLOR[effective][design]);

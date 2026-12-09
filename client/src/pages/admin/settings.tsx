@@ -163,7 +163,7 @@ const THEME_DESIGN_OPTIONS: {
   desc: string;
   icon: ComponentType<{ className?: string }>;
 }[] = [
-  { id: "fluid", name: "液态玻璃 (Fluid)", desc: "流动光斑 · 玻璃卡片 · 青紫高光（浅草物语默认）", icon: Droplets },
+  { id: "fluid", name: "液态玻璃 (Fluid)", desc: "星夜琉璃 · 流动极光 · 四级镜面玻璃（浅草物语默认）", icon: Droplets },
   { id: "classic", name: "Classic Primer", desc: "GitHub Primer 基线", icon: Shapes },
   { id: "apple", name: "Apple Theme", desc: "HIG · Liquid Glass 玻璃材质", icon: Apple },
   { id: "pixel", name: "Pixel Theme", desc: "Material 3 Expressive · Container 层级 · 弹簧动效", icon: Smartphone },

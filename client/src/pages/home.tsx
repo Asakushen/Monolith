@@ -164,7 +164,7 @@ function TagCloud({ tags, maxCount }: { tags: [string, number][]; maxCount: numb
   const hasMore = tags.length > TAG_VISIBLE;
   const visible = expanded ? tags : tags.slice(0, TAG_VISIBLE);
   return (
-    <div className="rounded-md border border-border/25 bg-background/25 p-[18px]">
+    <div className="glass-panel rounded-md border border-border/25 bg-background/25 p-[18px]">
       <h3 className="mb-[12px] flex items-center gap-[6px] text-[13px] font-medium tracking-normal text-muted-foreground">
         <Hash className="h-[12px] w-[12px]" />
         标签
@@ -207,7 +207,7 @@ function CategoryList({ categories }: { categories: CategoryInfo[] }) {
   const visibleCategories = expanded ? categories : categories.slice(0, CATEGORY_VISIBLE);
 
   return (
-    <div className="rounded-md border border-border/25 bg-background/25 p-[18px]">
+    <div className="glass-panel rounded-md border border-border/25 bg-background/25 p-[18px]">
       <h3 className="mb-[12px] flex items-center gap-[6px] text-[13px] font-medium tracking-normal text-muted-foreground">
         <FolderOpen className="h-[14px] w-[14px]" />
         分类
@@ -255,7 +255,7 @@ function SparkLine({ data, width = 240, height = 48 }: { data: number[]; width?:
   const polyline = points.join(" ");
   const areaPath = `M${pad},${height - pad} ${points.map((p) => `L${p}`).join(" ")} L${pad + (data.length - 1) * step},${height - pad} Z`;
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="w-full text-foreground/75" style={{ height }} aria-hidden="true">
+    <svg viewBox={`0 0 ${width} ${height}`} className="sparkline-svg w-full text-foreground/75" style={{ height }} aria-hidden="true">
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="currentColor" stopOpacity="0.22" />
@@ -387,7 +387,7 @@ export function HomePage() {
           <div className="grid gap-[16px] sm:grid-cols-2 lg:sticky lg:top-[72px] lg:mt-[58px] lg:flex lg:flex-col lg:gap-[18px]">
             {/* ── 博主名片 ── */}
             <AnimateIn animation="animate-fade-in" delay="delay-2">
-              <div className="rounded-md border border-border/25 bg-background/25 p-[18px]">
+              <div className="glass-panel rounded-md border border-border/25 bg-background/25 p-[18px]">
                 <div className="mb-[12px] flex items-center gap-[12px]">
                   {authorAvatar ? (
                     <img
@@ -446,7 +446,7 @@ export function HomePage() {
 
             {/* ── 访问趋势 ── */}
             <AnimateIn animation="animate-fade-in" delay="delay-4">
-              <div className="rounded-md border border-border/25 bg-background/25 p-[18px]">
+              <div className="glass-panel rounded-md border border-border/25 bg-background/25 p-[18px]">
                 <div className="flex items-center justify-between mb-[12px]">
                   <h3 className="text-[13px] font-medium tracking-normal text-muted-foreground">访问趋势</h3>
                   <span className="text-[10px] text-muted-foreground">14 日</span>
@@ -470,7 +470,7 @@ export function HomePage() {
 
             {/* ── 站务快览（后置，不占首屏） ── */}
             <AnimateIn animation="animate-fade-in" delay="delay-4">
-              <div className="rounded-md border border-border/22 bg-background/22 px-[16px] py-[14px]">
+              <div className="glass-panel rounded-md border border-border/22 bg-background/22 px-[16px] py-[14px]">
                 <div className="mb-[10px] flex items-center justify-between">
                   <h3 className="text-[13px] font-medium tracking-normal text-muted-foreground">站务快览</h3>
                   <span className="font-mono text-[10px] text-muted-foreground">live</span>
@@ -481,7 +481,7 @@ export function HomePage() {
                     { label: "标签", value: loading ? "…" : String(sortedTags.length) },
                     { label: "浏览", value: traffic?.totalViews != null ? traffic.totalViews.toLocaleString() : "…" },
                   ].map((item) => (
-                    <div key={item.label} className="rounded-[6px] border border-border/12 bg-card/[0.08] px-[8px] py-[10px] text-center">
+                    <div key={item.label} className="rounded-[6px] border border-border/20 bg-card/35 px-[8px] py-[10px] text-center">
                       <p className="font-heading text-[18px] font-semibold leading-none tracking-[-0.03em] text-foreground/90">{item.value}</p>
                       <p className="mt-[6px] font-mono text-[10px] text-muted-foreground">{item.label}</p>
                     </div>
@@ -492,7 +492,7 @@ export function HomePage() {
 
             {/* ── 技术栈 ── */}
             <AnimateIn animation="animate-fade-in" delay="delay-5">
-              <div className="rounded-md border border-border/25 bg-background/25 p-[18px]">
+              <div className="glass-panel rounded-md border border-border/25 bg-background/25 p-[18px]">
                 <h3 className="mb-[12px] text-[13px] font-medium tracking-normal text-muted-foreground">技术栈</h3>
                 <div className="flex flex-col gap-[8px] text-[13px]">
                   <div className="flex justify-between"><span className="text-muted-foreground">前端</span><span className="font-medium text-foreground">React 19</span></div>

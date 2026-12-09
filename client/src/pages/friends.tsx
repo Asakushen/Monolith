@@ -140,7 +140,7 @@ export function FriendsPage() {
                   href={link.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group rounded-md border border-border/25 bg-card/10 p-[14px] transition-all duration-300 hover:-translate-y-[2px] hover:border-foreground/20 hover:bg-card/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="glass-panel group rounded-md border border-border/25 bg-card/10 p-[14px] transition-all duration-300 hover:-translate-y-[2px] hover:border-foreground/20 hover:bg-card/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <div className="flex items-start gap-[12px]">
                     <div className="flex h-[42px] w-[42px] shrink-0 items-center justify-center overflow-hidden rounded-md border border-border/20 bg-background/40 text-[15px] font-semibold text-muted-foreground">
@@ -167,7 +167,7 @@ export function FriendsPage() {
           )}
         </section>
 
-        <aside className="h-fit rounded-md border border-border/25 bg-card/10 p-[16px]">
+        <aside className="glass-panel h-fit rounded-md border border-border/25 bg-card/10 p-[16px]">
           <h2 className="mb-[12px] text-[14px] font-medium text-foreground">申请友链</h2>
           <form className="space-y-[10px]" onSubmit={submit}>
             <input value={form.name} onChange={(e) => updateField("name", e.target.value)} className={inputClass} placeholder="站点名称" />

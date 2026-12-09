@@ -145,7 +145,6 @@ function GlowCard({
           style={{
             background:
               "radial-gradient(420px circle at var(--glow-x, 50%) var(--glow-y, 50%), var(--glow-color), transparent 55%)",
-            opacity: 1,
           }}
         />
       )}
@@ -340,7 +339,7 @@ export function AboutPage() {
 
       {/* 1. Hero Section: 身份内核 + 流体光斑 */}
       <AnimateIn animation="animate-fade-in-up" className="mb-8">
-        <div className="relative group overflow-hidden bg-card/80 backdrop-blur-sm border border-border/50 rounded-3xl p-8 flex flex-col md:flex-row items-center gap-8 transition-all duration-500 hover:shadow-xl hover:shadow-primary/5 about-hero-shell">
+        <div className="glass-surface about-card relative group overflow-hidden bg-card/80 backdrop-blur-sm border border-border/50 rounded-3xl p-8 flex flex-col md:flex-row items-center gap-8 transition-all duration-500 hover:shadow-xl hover:shadow-primary/5 about-hero-shell">
           {/* LOCAL MOD: ambient fluid orbs */}
           {!reduced && (
             <div aria-hidden className="about-fluid absolute inset-0 pointer-events-none overflow-hidden rounded-3xl">
@@ -394,7 +393,7 @@ export function AboutPage() {
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
         <AnimateIn animation="animate-slide-in-left" delay="delay-1" className="md:col-span-4 flex flex-col gap-6">
           <GlowCard
-            className="group/card bg-card border border-border/40 rounded-3xl p-6 flex-1 hover:border-border/60 transition-colors flex flex-col justify-between"
+            className="glass-panel about-card group/card bg-card border border-border/40 rounded-3xl p-6 flex-1 hover:border-border/60 transition-colors flex flex-col justify-between"
             glow="rgba(96, 165, 250, 0.18)"
           >
             <div>
@@ -437,7 +436,7 @@ export function AboutPage() {
         </AnimateIn>
 
         <AnimateIn animation="animate-fade-in-up" delay="delay-2" className="md:col-span-8 flex flex-col gap-6">
-          <div className="bg-card border border-border/40 rounded-3xl p-6 hover:border-border/60 transition-colors h-full flex flex-col">
+          <div className="glass-panel about-card bg-card border border-border/40 rounded-3xl p-6 hover:border-border/60 transition-colors h-full flex flex-col">
             <h3 className="text-sm font-bold text-muted-foreground/80 mb-6 flex items-center gap-2">
               <Rocket className="w-4 h-4 text-primary" /> 极客升级进化路
             </h3>
@@ -477,7 +476,7 @@ export function AboutPage() {
           ].map((card) => (
             <AnimateIn key={card.title} animation="animate-scale-in" delay={card.delay}>
               <GlowCard
-                className="group/card bg-card border border-border/40 rounded-2xl p-5 hover:border-border/80 transition-all h-full"
+                className="glass-panel about-card group/card bg-card border border-border/40 rounded-2xl p-5 hover:border-border/80 transition-all h-full"
                 glow={card.glow}
               >
                 <div
@@ -495,7 +494,7 @@ export function AboutPage() {
 
       {/* 兴趣偏好 */}
       <AnimateIn animation="animate-fade-in-up" delay="delay-2" className="mt-6">
-        <div className="bg-card border border-border/50 rounded-[32px] p-8 transition-all hover:border-border/80 relative overflow-hidden">
+        <div className="glass-panel about-card bg-card border border-border/50 rounded-[32px] p-8 transition-all hover:border-border/80 relative overflow-hidden">
           {!reduced && (
             <div
               aria-hidden

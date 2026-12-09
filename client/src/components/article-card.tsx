@@ -59,7 +59,7 @@ export function ArticleCard({ post, priority = false }: { post: PostMeta; priori
   const meta = (
     <div className="mb-[10px] flex flex-wrap items-center gap-[8px]">
       {post.pinned && (
-        <Badge variant="outline" className="h-[24px] rounded-[4px] border-amber-500/30 bg-amber-500/10 px-[8px] text-[12px] font-normal tracking-normal text-amber-500/90">
+        <Badge variant="outline" className="h-[24px] rounded-[4px] border-amber-600/30 bg-amber-500/12 px-[8px] text-[12px] font-normal tracking-normal text-amber-800 dark:border-amber-400/28 dark:bg-amber-500/12 dark:text-amber-300">
           <Pin className="h-[12px] w-[12px]" />
           置顶
         </Badge>
@@ -111,15 +111,19 @@ export function ArticleCard({ post, priority = false }: { post: PostMeta; priori
         {imageMode === "side" && (
           <div className="flex min-h-0 w-full flex-col md:grid md:grid-cols-[minmax(0,1fr)_34%]">
             {/* LOCAL MOD (2026-07-26): legacy 100×220 cards resolve to side mode. Keep a top cover below md; upstream hid the only image there. */}
-            <div className="h-[132px] overflow-hidden border-b border-border/16 md:hidden">
+            <div className="article-cover-mobile h-[132px] overflow-hidden border-b border-border/16 md:hidden">
               {!showResponsiveCover && (
-                <img src={cover} alt={post.title} loading={imgLoading} fetchPriority={imgFetchPriority} decoding="async" className="h-full w-full object-cover opacity-80 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]" />
+                <div className="article-cover-frame h-full w-full overflow-hidden">
+                  <img src={cover} alt={post.title} loading={imgLoading} fetchPriority={imgFetchPriority} decoding="async" className="h-full w-full object-cover opacity-80 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]" />
+                </div>
               )}
             </div>
             <div className="flex min-w-0 flex-1 flex-col p-[16px] sm:p-[18px] lg:p-[20px]">{body}</div>
-            <div className="hidden border-l border-border/16 md:block">
+            <div className="article-cover-side hidden border-l border-border/16 md:block">
               {showResponsiveCover && (
-                <img src={cover} alt={post.title} loading={imgLoading} fetchPriority={imgFetchPriority} decoding="async" className="h-full w-full object-cover opacity-80 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]" />
+                <div className="article-cover-frame h-full w-full overflow-hidden">
+                  <img src={cover} alt={post.title} loading={imgLoading} fetchPriority={imgFetchPriority} decoding="async" className="h-full w-full object-cover opacity-80 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]" />
+                </div>
               )}
             </div>
           </div>

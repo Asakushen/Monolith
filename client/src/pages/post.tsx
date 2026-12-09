@@ -282,7 +282,7 @@ export function PostPage() {
             </button>
           </div>
 
-          <header className="mb-[32px] animate-fade-in-up delay-1 rounded-md border border-border/20 bg-background/28 p-[18px] sm:p-[24px]">
+          <header className="glass-panel mb-[32px] animate-fade-in-up delay-1 rounded-md border border-border/20 bg-background/28 p-[18px] sm:p-[24px]">
             <div className="mb-[18px] flex flex-wrap items-center gap-[12px]">
               <div className="h-[2px] w-[64px] rounded-full bg-foreground/36" />
               <span className="font-mono text-[11px] text-muted-foreground">READING FILE</span>
@@ -295,15 +295,13 @@ export function PostPage() {
                 <Badge key={tag} variant="secondary" className={`tag-chip ${tagHueClass(tag)} h-[22px] rounded-[4px] px-[8px] text-[12px] font-normal`}>{tag}</Badge>
               ))}
               <span className="text-[12px] text-muted-foreground">{formatSiteDate(post.createdAt, dateSettings)}</span>
+              {formatSiteDate(post.updatedAt, dateSettings) !== formatSiteDate(post.createdAt, dateSettings) && (
+                <span className="text-[12px] text-muted-foreground">· 更新于 {formatSiteDate(post.updatedAt, dateSettings)}</span>
+              )}
               <span className="text-[12px] text-muted-foreground inline-flex items-center gap-[4px]"><Eye className="h-[12px] w-[12px]" />{(post.viewCount ?? 0).toLocaleString()}</span>
             </div>
-            <h1 className="font-heading text-[30px] font-semibold tracking-[-0.035em] leading-[1.08] sm:text-[40px] lg:text-[48px]">{post.title}</h1>
+            <h1 className="font-heading text-[30px] font-semibold tracking-[-0.01em] leading-[1.2] [text-wrap:balance] sm:text-[40px] lg:text-[46px]">{post.title}</h1>
             <p className="mt-[18px] max-w-[680px] text-[16px] leading-[1.85] text-muted-foreground">{post.excerpt}</p>
-            <div className="mt-[20px] grid grid-cols-2 gap-[8px] border-t border-border/16 pt-[14px] text-[12px] text-muted-foreground sm:grid-cols-3">
-              <span>发布：{formatSiteDate(post.createdAt, dateSettings)}</span>
-              <span>浏览：{(post.viewCount ?? 0).toLocaleString()}</span>
-              <span className="col-span-2 sm:col-span-1">更新：{formatSiteDate(post.updatedAt, dateSettings)}</span>
-            </div>
           </header>
 
           {/* 移动端 TOC（显示在正文上方） */}

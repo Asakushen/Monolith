@@ -79,12 +79,43 @@ type Variables = {
 const app = new Hono<{ Bindings: Bindings; Variables: Variables }>();
 type AppContext = Context<{ Bindings: Bindings; Variables: Variables }>;
 
+function isAllowedCorsOrigin(origin: string, siteOrigin?: string): boolean {
+  if (!origin) return false;
+  if (origin === "https://www.chillg.de" || origin === "https://chillg.de") return true;
+  if (siteOrigin && origin === siteOrigin.replace(/\/+$/, "")) return true;
+  try {
+    const parsed = new URL(origin);
+    if (parsed.protocol === "https:" && parsed.hostname.endsWith(".pages.dev")) return true;
+    if (
+      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")
+    ) {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+function isValidBackupName(name: string): boolean {
+  return /^[a-zA-Z0-9._-]+$/.test(name) && !name.includes("..");
+}
+
 /* ── 全局中间件 ────────────────────────────── */
-app.use("*", cors({
-  origin: (origin) => origin || "*",
-  allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-  allowHeaders: ["Content-Type", "Authorization"],
-}));
+app.use("*", async (c, next) => {
+  const path = c.req.path;
+  const isAdminOrAuth = path.startsWith("/api/admin") || path.startsWith("/api/auth");
+  const mw = cors({
+    origin: (origin) => {
+      if (isAllowedCorsOrigin(origin, c.env.SITE_ORIGIN)) return origin;
+      return isAdminOrAuth ? "https://www.chillg.de" : "*";
+    },
+    allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowHeaders: ["Content-Type", "Authorization"],
+  });
+  return mw(c, next);
+});
 
 app.use("*", async (c, next) => {
   await next();
@@ -227,12 +258,13 @@ async function getRequestSettings(c: AppContext): Promise<Record<string, string>
   return settings;
 }
 
-async function getNotificationSettings(c: AppContext): Promise<{ resendFrom: string; adminEmail: string; siteOrigin: string }> {
+async function getNotificationSettings(c: AppContext): Promise<{ resendFrom: string; adminEmail: string; siteOrigin: string; siteTitle: string }> {
   const settings = await getRequestSettings(c);
   return {
     resendFrom: settings.resend_from?.trim() || c.env.RESEND_FROM || "",
     adminEmail: settings.admin_email?.trim() || c.env.ADMIN_EMAIL || "",
     siteOrigin: pickSiteOrigin(settings, c.env, c.req.url),
+    siteTitle: settings.site_title?.trim() || c.env.BLOG_NAME || "浅草物语",
   };
 }
 
@@ -262,11 +294,11 @@ async function sendEmail(c: AppContext, message: { to: string; subject: string; 
 
 async function notifyFriendSubmission(c: AppContext, link: FriendLink): Promise<void> {
   try {
-    const { adminEmail, siteOrigin } = await getNotificationSettings(c);
+    const { adminEmail, siteOrigin, siteTitle } = await getNotificationSettings(c);
     if (!adminEmail) return;
     sendEmail(c, {
       to: adminEmail,
-      subject: `[Monolith] 新友链申请待审核: ${link.name}`,
+      subject: `[${siteTitle}] 新友链申请待审核: ${link.name}`,
     html: `<p><strong>${escapeEmailHtml(link.name)}</strong> 提交了友链申请。</p>
       <p>站点：<a href="${escapeEmailHtml(link.url)}">${escapeEmailHtml(link.url)}</a></p>
       <p>简介：${escapeEmailHtml(link.description || "无")}</p>
@@ -279,14 +311,14 @@ async function notifyFriendSubmission(c: AppContext, link: FriendLink): Promise<
 async function notifyFriendReview(c: AppContext, link: FriendLink, approved: boolean): Promise<void> {
   try {
     if (!link.ownerEmail) return;
-    const { siteOrigin } = await getNotificationSettings(c);
+    const { siteOrigin, siteTitle } = await getNotificationSettings(c);
     const status = approved ? "已通过" : "未通过";
     const detail = approved
       ? `<p>你的站点现已展示在 <a href="${siteOrigin}/friends">友链页面</a>。</p>`
       : "<p>感谢你的申请；本次暂未能收录，敬请谅解。</p>";
     sendEmail(c, {
       to: link.ownerEmail,
-      subject: `[Monolith] 友链申请${status}: ${link.name}`,
+      subject: `[${siteTitle}] 友链申请${status}: ${link.name}`,
       html: `<p>你好，${escapeEmailHtml(link.ownerName || link.name)}：</p>
       <p>你提交的站点 <a href="${escapeEmailHtml(link.url)}">${escapeEmailHtml(link.name)}</a> 友链申请${status}。</p>${detail}`,
     });
@@ -1204,7 +1236,7 @@ app.post("/api/posts/:slug/comments", async (c) => {
     });
 
     const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const { adminEmail, siteOrigin } = await getNotificationSettings(c);
+    const { adminEmail, siteOrigin, siteTitle } = await getNotificationSettings(c);
 
     if (isAdmin) {
       // 博主回复他人时，若父评论有邮箱且已审核，立即发送邮件通知
@@ -1222,6 +1254,7 @@ app.post("/api/posts/:slug/comments", async (c) => {
                 postSlug: slug,
                 parentCommentId: parent.id,
                 siteOrigin,
+                siteTitle,
               }),
             });
           }
@@ -1248,7 +1281,7 @@ app.post("/api/posts/:slug/comments", async (c) => {
     // 访客提交需审核，通知管理员
     await sendEmail(c, {
       to: adminEmail,
-      subject: `[Monolith] 新评论待审核: ${slug}`,
+      subject: `[${siteTitle}] 新评论待审核: ${slug}`,
       html: `<p><strong>${escHtml(authorName)}</strong> 刚刚在文章 <code>${escHtml(slug)}</code> 提交了评论：</p>
              <blockquote style="border-left: 4px solid #eee; padding-left: 10px; color: #555;">${escHtml(content)}</blockquote>
              <p>邮箱: ${escHtml(authorEmail || "无")}</p>
@@ -1457,7 +1490,7 @@ app.get("/api/settings/public", async (c) => {
   const db = c.get("db");
   const all = await db.getSettings();
   return c.json({
-    site_title: all.site_title || "Monolith",
+    site_title: all.site_title || c.env.BLOG_NAME || "浅草物语",
     site_description: all.site_description || "",
     site_tagline: all.site_tagline || "",
     hero_kicker: all.hero_kicker || "",
@@ -1468,7 +1501,7 @@ app.get("/api/settings/public", async (c) => {
     site_icon: all.site_icon || "",
     site_og_image: all.site_og_image || "",
     footer_text: all.footer_text || "",
-    author_name: all.author_name || "Monolith",
+    author_name: all.author_name || "浅草丶纳凉",
     author_title: all.author_title || "",
     author_bio: all.author_bio || "",
     author_avatar: all.author_avatar || "",
@@ -1599,7 +1632,7 @@ app.get("/rss.xml", async (c) => {
   const configuredOrigin = normalizeRssOrigin(settings.site_origin) ?? normalizeRssOrigin(c.env.SITE_ORIGIN);
   const buildDate = new Date().toUTCString();
   const feed: RssFeed = {
-    siteTitle: settings.site_title || "Monolith",
+    siteTitle: settings.site_title || c.env.BLOG_NAME || "浅草物语",
     siteDescription: settings.site_description || "",
     // Leave the origin unset in feed data so Pages can supply its public request origin.
     siteOrigin: configuredOrigin ?? (withMarkdown ? "" : new URL(c.req.url).origin),
@@ -1777,7 +1810,7 @@ app.get("/llms.txt", async (c) => {
   const siteUrl = pickSiteOrigin(settings, c.env, c.req.url);
   const [posts, pages] = await Promise.all([db.getPublishedPosts(), db.getPublishedPages()]);
   const body = renderLlmsTxt(
-    { title: settings.site_title || "Monolith", description: settings.site_description || "" },
+    { title: settings.site_title || c.env.BLOG_NAME || "浅草物语", description: settings.site_description || "" },
     posts.map((p) => ({ title: p.title, url: `${siteUrl}/posts/${p.slug}`, description: p.excerpt || "", category: p.category })),
     pages.map((p) => ({ title: p.title, url: `${siteUrl}/page/${p.slug}` })),
   );
@@ -1802,7 +1835,7 @@ app.get("/llms-full.txt", async (c) => {
     return new Response(null, { status: 304, headers: { ETag: etag } });
   }
   const body = renderLlmsFullTxt(
-    { title: settings.site_title || "Monolith", description: settings.site_description || "" },
+    { title: settings.site_title || c.env.BLOG_NAME || "浅草物语", description: settings.site_description || "" },
     posts.map((p) => ({ title: p.title, url: `${siteUrl}/posts/${p.slug}`, description: p.excerpt || "", markdown: p.content })),
   );
   return new Response(body, {
@@ -2233,8 +2266,8 @@ app.post("/api/admin/comments/:id/approve", async (c) => {
   const result = await db.approveComment(id);
   if (!result.found) return c.json({ error: "评论不存在" }, 404);
   if (result.becameApproved && result.comment && result.parent && shouldNotifyCommentReply(result.parent)) {
-    const { siteOrigin } = await getNotificationSettings(c);
-    await sendEmail(c, { to: result.parent.authorEmail, ...buildCommentReplyEmail({ recipientName: result.parent.authorName, replyAuthorName: result.comment.authorName, replyContent: result.comment.content, postTitle: result.comment.postTitle, postSlug: result.comment.postSlug, parentCommentId: result.parent.id, siteOrigin }) });
+    const { siteOrigin, siteTitle } = await getNotificationSettings(c);
+    await sendEmail(c, { to: result.parent.authorEmail, ...buildCommentReplyEmail({ recipientName: result.parent.authorName, replyAuthorName: result.comment.authorName, replyContent: result.comment.content, postTitle: result.comment.postTitle, postSlug: result.comment.postSlug, parentCommentId: result.parent.id, siteOrigin, siteTitle }) });
   }
   return c.json({ success: true });
 });
@@ -2265,8 +2298,8 @@ app.post("/api/admin/comments/:id/replies", async (c) => {
   try {
     const { reply, parent } = await c.get("db").addCommentReply(parentId, { authorName, content });
     if (shouldNotifyCommentReply(parent)) {
-      const { siteOrigin } = await getNotificationSettings(c);
-      await sendEmail(c, { to: parent.authorEmail, ...buildCommentReplyEmail({ recipientName: parent.authorName, replyAuthorName: reply.authorName, replyContent: reply.content, postTitle: parent.postTitle, postSlug: parent.postSlug, parentCommentId: parent.id, siteOrigin }) });
+      const { siteOrigin, siteTitle } = await getNotificationSettings(c);
+      await sendEmail(c, { to: parent.authorEmail, ...buildCommentReplyEmail({ recipientName: parent.authorName, replyAuthorName: reply.authorName, replyContent: reply.content, postTitle: parent.postTitle, postSlug: parent.postSlug, parentCommentId: parent.id, siteOrigin, siteTitle }) });
     }
     return c.json(reply, 201);
   } catch (err) {
@@ -3142,7 +3175,7 @@ app.delete("/api/admin/media/:key{.+}", async (c) => {
 // 不能被匿名直读。
 app.get("/cdn/:key{.+}", async (c) => {
   const key = c.req.param("key");
-  if (!key.startsWith("uploads/") || key.includes("..")) {
+  if (!key.startsWith("uploads/") || key.includes("..") || key.includes("\\")) {
     return c.json({ error: "文件未找到" }, 404);
   }
   const storage = c.get("storage");
@@ -3153,10 +3186,13 @@ app.get("/cdn/:key{.+}", async (c) => {
   const headers = new Headers();
   object.writeHeaders(headers);
 
-  // 图片：长缓存（Worker 原样回传 R2 字节，不加 Vary: Accept 避免碎片化边缘缓存）
+  // 图片长缓存；SVG 强制 sandbox 防止内嵌脚本执行
   const isImage = /\.(jpe?g|png|gif|webp|svg|avif|bmp)$/i.test(key);
   if (isImage) {
     headers.set("Cache-Control", "public, max-age=31536000, immutable");
+  }
+  if (/\.svg$/i.test(key)) {
+    headers.set("Content-Security-Policy", "default-src 'none'; sandbox");
   }
 
   return new Response(object.body, { headers });
@@ -3373,7 +3409,7 @@ app.post("/api/admin/backup/r2-delete", async (c) => {
   const parsed = await readJson<{ name: string }>(c);
   if (!parsed.ok) return parsed.response;
   const { name } = parsed.body;
-  if (!name) return c.json({ error: "缺少文件名" }, 400);
+  if (!name || !isValidBackupName(name)) return c.json({ error: "备份文件名无效" }, 400);
 
   const storage = c.get("storage");
   if (storage.supportsInternalObjects === false) {
@@ -3389,6 +3425,7 @@ app.post("/api/admin/backup/r2-preview", async (c) => {
   const parsed = await readJson<{ name: string; mode?: "merge" | "overwrite"; includeSettings?: boolean }>(c);
   if (!parsed.ok) return parsed.response;
   const { name, mode, includeSettings } = parsed.body;
+  if (!name || !isValidBackupName(name)) return c.json({ error: "备份文件名无效" }, 400);
   const storage = c.get("storage");
   if (storage.supportsInternalObjects === false) {
     return c.json({ error: "当前存储提供者是图床 (imgbed)，不承载备份对象；请使用 R2/S3 提供者" }, 400);
@@ -3478,7 +3515,7 @@ app.post("/api/admin/backup/r2-restore", async (c) => {
   const parsed = await readJson<{ name: string; mode?: "merge" | "overwrite"; includeSettings?: boolean }>(c);
   if (!parsed.ok) return parsed.response;
   const { name, mode, includeSettings } = parsed.body;
-  if (!name) return c.json({ error: "缺少备份文件名" }, 400);
+  if (!name || !isValidBackupName(name)) return c.json({ error: "备份文件名无效" }, 400);
 
   const storage = c.get("storage");
   const db = c.get("db");

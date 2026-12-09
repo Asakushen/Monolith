@@ -10,30 +10,26 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "prompt",
+      // LOCAL MOD: public brand for PWA install name/icons
       includeAssets: [
         "favicon.png",
-        "favicon-16.png",
-        "favicon-32.png",
-        "favicon-48.png",
+        "apple-touch-icon.png",
         "icon-192.png",
-        "icon-512.png",
-        "icon-192-maskable.png",
-        "icon-512-maskable.png",
-        "monolith-logo.svg",
-        "monolith-logo-mono.svg"
+        "icon-512.png"
       ],
       manifest: {
-        name: "Monolith",
-        short_name: "Monolith",
+        name: "浅草物语",
+        short_name: "浅草物语",
         id: "/",
         start_url: "/",
         display: "standalone",
-        description: "一个基于边缘计算的极简博客系统",
-        theme_color: "#0d1117",
-        background_color: "#0d1117",
+        lang: "zh-CN",
+        description: "浅草物语是一个专注于全栈工程、云与边缘原生、以及数字生活的个人数字化空间。",
+        theme_color: "#0d0b1a",
+        background_color: "#0d0b1a",
         icons: [
           {
-            src: "icon-192.png", // 这里假定我们会有这样的图标或者暂时只依赖浏览器回退
+            src: "icon-192.png",
             sizes: "192x192",
             type: "image/png",
             purpose: "any"
@@ -43,18 +39,6 @@ export default defineConfig({
             sizes: "512x512",
             type: "image/png",
             purpose: "any"
-          },
-          {
-            src: "icon-192-maskable.png",
-            sizes: "192x192",
-            type: "image/png",
-            purpose: "maskable"
-          },
-          {
-            src: "icon-512-maskable.png",
-            sizes: "512x512",
-            type: "image/png",
-            purpose: "maskable"
           }
         ]
       },

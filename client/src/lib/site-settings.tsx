@@ -39,7 +39,7 @@ export type PublicSiteSettings = {
 };
 
 const DEFAULT_SITE_SETTINGS: PublicSiteSettings = {
-  site_title: "Monolith",
+  site_title: "浅草物语",
   site_description: "书写代码、设计与边缘计算的个人博客。",
   site_tagline: "在秩序与混沌的交界处，寻找属于自己的巨石碑。",
   hero_kicker: "EDGE JOURNAL / CODE ARCHIVE",
@@ -49,7 +49,7 @@ const DEFAULT_SITE_SETTINGS: PublicSiteSettings = {
   hero_topics: "",
   site_icon: "",
   site_og_image: "",
-  author_name: "Monolith",
+  author_name: "浅草丶纳凉",
   author_title: "独立开发者",
   author_bio: "",
   author_avatar: "",

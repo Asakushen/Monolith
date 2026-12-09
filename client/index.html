@@ -3,37 +3,33 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="书写代码、设计与边缘计算的个人博客。在秩序与混沌的交界处，寻找属于自己的巨石碑。" />
-    <meta name="theme-color" content="#0d1117" />
+    <meta name="description" content="浅草物语是一个专注于全栈工程、云与边缘原生、以及数字生活的个人数字化空间。在此记录技术沉淀与思考，与你一起成长。" />
+    <meta name="theme-color" content="#0d0b1a" />
+    <meta name="application-name" content="浅草物语" />
 
     <!-- Open Graph 默认标签（SPA 首次抓取时的兜底） -->
-    <meta property="og:title" content="Monolith — 代码、设计与边缘计算" />
-    <meta property="og:description" content="书写代码、设计与边缘计算的个人博客。在秩序与混沌的交界处，寻找属于自己的巨石碑。" />
+    <meta property="og:title" content="浅草物语" />
+    <meta property="og:description" content="浅草物语是一个专注于全栈工程、云与边缘原生、以及数字生活的个人数字化空间。在此记录技术沉淀与思考，与你一起成长。" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Monolith" />
+    <meta property="og:site_name" content="浅草物语" />
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:image" content="/og-default.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:alt" content="Monolith — 代码、设计与边缘计算" />
+    <meta property="og:image:alt" content="浅草物语" />
 
     <!-- Twitter Card 默认标签 -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Monolith — 代码、设计与边缘计算" />
-    <meta name="twitter:description" content="书写代码、设计与边缘计算的个人博客。" />
+    <meta name="twitter:title" content="浅草物语" />
+    <meta name="twitter:description" content="浅草物语是一个专注于全栈工程、云与边缘原生、以及数字生活的个人数字化空间。" />
     <meta name="twitter:image" content="/og-default.png" />
-    <meta name="twitter:image:alt" content="Monolith — 代码、设计与边缘计算" />
+    <meta name="twitter:image:alt" content="浅草物语" />
 
-    <title>Monolith — 代码、设计与边缘计算</title>
-    <link rel="icon" type="image/svg+xml" href="/monolith-logo.svg" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
-    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
-    <link rel="apple-touch-icon" href="/icon-192.png" />
-    <link rel="mask-icon" href="/monolith-logo-mono.svg" color="#4493f8" />
-    <link rel="alternate" type="application/rss+xml" title="Monolith RSS" href="/rss.xml" />
+    <title>浅草物语</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" type="application/rss+xml" title="浅草物语 RSS" href="/rss.xml" />
   </head>
   <body class="min-h-full flex flex-col font-sans bg-background text-foreground">
     <!-- site-theme-bootstrap -->
@@ -86,6 +82,42 @@
         try {
           localStorage.removeItem('theme');
           localStorage.removeItem('monolith-theme-style');
+        } catch (e) {}
+      })();
+    </script>
+    <!-- LOCAL MOD: brand bootstrap — apply cached site title/icon before React to avoid Monolith flash -->
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('monolith_public_brand');
+          if (!raw) return;
+          var brand = JSON.parse(raw);
+          if (!brand || typeof brand !== 'object') return;
+          var title = typeof brand.title === 'string' ? brand.title.trim() : '';
+          var icon = typeof brand.icon === 'string' ? brand.icon.trim() : '';
+          if (title) {
+            document.title = title;
+            var appName = document.querySelector('meta[name="application-name"]');
+            if (appName) appName.setAttribute('content', title);
+            var ogSite = document.querySelector('meta[property="og:site_name"]');
+            if (ogSite) ogSite.setAttribute('content', title);
+            var ogTitle = document.querySelector('meta[property="og:title"]');
+            if (ogTitle) ogTitle.setAttribute('content', title);
+            var twTitle = document.querySelector('meta[name="twitter:title"]');
+            if (twTitle) twTitle.setAttribute('content', title);
+          }
+          if (icon) {
+            var link = document.querySelector('link[rel="icon"]');
+            if (!link) {
+              link = document.createElement('link');
+              link.rel = 'icon';
+              document.head.appendChild(link);
+            }
+            link.type = '';
+            link.href = icon;
+            var apple = document.querySelector('link[rel="apple-touch-icon"]');
+            if (apple) apple.href = icon;
+          }
         } catch (e) {}
       })();
     </script>

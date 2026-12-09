@@ -14,7 +14,7 @@ async function loadSiteTheme(env: ApiEnv, url: URL): Promise<string> {
     if (!response.ok) return "";
     const { site_theme_mode: mode, site_theme_design: design } = await response.json() as Record<string, unknown>;
     if (mode !== "light" && mode !== "dark" && mode !== "system") return "";
-    if (design !== "classic" && design !== "apple" && design !== "pixel") return "";
+    if (design !== "classic" && design !== "apple" && design !== "pixel" && design !== "fluid") return "";
     const script = `<script>window.__MONOLITH_SITE_THEME__=${JSON.stringify({ mode, design })};</script>`;
     cachedTheme = { origin: url.origin, script, expires: Date.now() + 15_000 };
     return script;

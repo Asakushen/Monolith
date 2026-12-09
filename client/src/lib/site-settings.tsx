@@ -65,7 +65,7 @@ const DEFAULT_SITE_SETTINGS: PublicSiteSettings = {
   site_timezone: "Asia/Shanghai",
   date_precision: "date",
   site_theme_mode: "system",
-  site_theme_design: "classic",
+  site_theme_design: "fluid",
 };
 
 const SITE_SETTINGS_CACHE_KEY = "monolith_public_settings_v1";

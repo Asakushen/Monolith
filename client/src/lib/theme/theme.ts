@@ -12,24 +12,30 @@
    mode|style|design 与 mode|style（style 段忽略、design 回退 classic）。
    ═══════════════════════════════════════════════════════════════════ */
 
-/** 设计语言主题（任务书 Theme API；classic = 迁移前的 GitHub Primer 基线） */
-export type Theme = "apple" | "pixel" | "classic";
+/** 设计语言主题（fluid = 浅草物语默认液态玻璃；classic = GitHub Primer 基线） */
+export type Theme = "apple" | "pixel" | "classic" | "fluid";
 export type SiteThemeMode = "dark" | "light" | "system";
 export type SiteThemeDesign = Theme;
 
-export const THEMES: Theme[] = ["classic", "apple", "pixel"];
-export const DEFAULT_THEME: Theme = "classic";
+export const THEMES: Theme[] = ["fluid", "classic", "apple", "pixel"];
+export const DEFAULT_THEME: Theme = "fluid";
 
 const THEME_COOKIE = "monolith_site_theme";
 const THEME_EVENT = "monolith:theme-change";
 
 const THEME_COLOR: Record<"dark" | "light", Record<Theme, string>> = {
-  dark: { apple: "#141418", pixel: "#16121c", classic: "#0d1117" },
-  light: { apple: "#f5f5f7", pixel: "#fbf7ff", classic: "#f6f8fa" },
+  dark: { apple: "#141418", pixel: "#16121c", classic: "#0d1117", fluid: "#0d0b1a" },
+  light: { apple: "#f5f5f7", pixel: "#fbf7ff", classic: "#f6f8fa", fluid: "#f6f4fb" },
 };
 
 export function normalizeTheme(value: unknown): Theme {
-  return value === "apple" ? "apple" : value === "pixel" ? "pixel" : "classic";
+  return value === "apple"
+    ? "apple"
+    : value === "pixel"
+      ? "pixel"
+      : value === "classic"
+        ? "classic"
+        : "fluid";
 }
 
 /** 缺省与 index.html 首屏脚本一致：跟随系统（system），已保存的 dark/light 原样保留 */
@@ -118,13 +124,13 @@ export function applySiteTheme(
   window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: { mode, design } }));
 }
 
-/** 读取当前生效的设计语言（data-theme；缺省回退 classic） */
+/** 读取当前生效的设计语言（data-theme；缺省回退 fluid） */
 export function getTheme(): Theme {
   if (typeof document === "undefined") return DEFAULT_THEME;
   return normalizeTheme(document.documentElement.getAttribute("data-theme"));
 }
 
-/** 任务书 §21 API：setTheme("classic" | "apple" | "pixel")，保留当前明暗，无需刷新 */
+/** API：setTheme("fluid" | "classic" | "apple" | "pixel")，保留当前明暗，无需刷新 */
 export function setTheme(theme: Theme): void {
   const current = readThemeCookie() ?? { mode: "system", design: DEFAULT_THEME };
   applySiteTheme(resolveSiteThemeMode(current.mode), theme, { cookieMode: current.mode });
@@ -137,8 +143,8 @@ export function readThemeCookie(): SiteThemeState | null {
   try {
     const parts = decodeURIComponent(match[1]).split("|");
     if (!parts[0]) return null;
-    // mode|design（现行）｜mode|style|design（过渡期）｜mode|style（最旧，design 回退）
-    const design = parts.length >= 3 ? parts[2] : parts[1] && parts[1] !== "default" && parts[1] !== "fluid" ? parts[1] : undefined;
+    // mode|design（现行）｜mode|style|design（过渡期）｜mode|style（最旧，保留 fluid）
+    const design = parts.length >= 3 ? parts[2] : parts[1] && parts[1] !== "default" ? parts[1] : undefined;
     return {
       mode: normalizeSiteThemeMode(parts[0]),
       design: normalizeTheme(design),

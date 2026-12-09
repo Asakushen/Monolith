@@ -7,6 +7,7 @@
 @import "./lib/theme/tokens.css";
 @import "./lib/theme/apple.css";
 @import "./lib/theme/pixel.css";
+@import "./lib/theme/fluid.css";
 @import "./lib/theme/motion.css";
 
 /* 暗色变体只认主题引擎写入的 data-mode。不要再加 `.dark *` 分支：

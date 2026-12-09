@@ -31,6 +31,15 @@ it("supplies the saved site theme to the bootstrap script before React starts", 
   expect(setAttribute).toHaveBeenCalledWith("data-theme", "pixel");
 });
 
+it("accepts fluid theme design from saved site settings", async () => {
+  const remoteSettings = vi.fn(async () => Response.json({ site_theme_mode: "dark", site_theme_design: "fluid" }));
+  const next = vi.fn(async () => new Response(html, { headers: { "Content-Type": "text/html" } }));
+  const request = new Request("https://example.test/", { headers: { Accept: "text/html" } });
+  const response = await withSiteTheme({ request, next, env: { API: { fetch: remoteSettings } } } as unknown as Parameters<typeof withSiteTheme>[0]);
+  const text = await response.text();
+  expect(text).toContain('window.__MONOLITH_SITE_THEME__={"mode":"dark","design":"fluid"}');
+});
+
 it("serves the static bootstrap when settings are unavailable", async () => {
   const request = new Request("https://unavailable.example.test/", { headers: { Accept: "text/html" } });
   const response = await withSiteTheme({

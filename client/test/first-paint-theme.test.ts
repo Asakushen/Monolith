@@ -79,7 +79,9 @@ describe("首屏主题解析链", () => {
     expect(runFirstPaint({ site: { mode: "system", design: "pixel" }, systemDark: false })["data-mode"]).toBe("light");
   });
 
-  it("无内联时回退 cookie（含旧格式）", () => {
+  it("无内联时回退 cookie（含旧格式与 fluid 默认）", () => {
+    expect(runFirstPaint({ systemDark: true })).toMatchObject({ "data-mode": "dark", "data-theme": "fluid", themeColor: "#0d0b1a" });
+    expect(runFirstPaint({ cookie: "monolith_site_theme=dark%7Cfluid", systemDark: false })).toMatchObject({ "data-mode": "dark", "data-theme": "fluid", themeColor: "#0d0b1a" });
     expect(runFirstPaint({ cookie: "monolith_site_theme=light%7Cclassic", systemDark: true })).toMatchObject({ "data-mode": "light", "data-theme": "classic" });
     expect(runFirstPaint({ cookie: "monolith_site_theme=dark%7Cfluid%7Capple" })).toMatchObject({ "data-mode": "dark", "data-theme": "apple" });
   });

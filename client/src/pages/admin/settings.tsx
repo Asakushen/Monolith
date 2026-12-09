@@ -8,7 +8,7 @@ import {
   SNIPPET_PRESETS,
   type CustomSnippet,
 } from "@/lib/custom-injection";
-import { Save, Globe, User, Link2, ToggleLeft, ToggleRight, Code, Rss, Plus, Trash2, GripVertical, Home, Eye, Search, CheckCircle2, AlertTriangle, Clock3, Shield, Moon, Sun, Monitor, Palette, ChevronDown, ChevronRight, Bell, Send, Wand2, Apple, Smartphone, Shapes } from "lucide-react";
+import { Save, Globe, User, Link2, ToggleLeft, ToggleRight, Code, Rss, Plus, Trash2, GripVertical, Home, Eye, Search, CheckCircle2, AlertTriangle, Clock3, Shield, Moon, Sun, Monitor, Palette, ChevronDown, ChevronRight, Bell, Send, Wand2, Apple, Smartphone, Shapes, Droplets } from "lucide-react";
 
 type Settings = {
   site_title: string;
@@ -94,7 +94,7 @@ const defaultSettings: Settings = {
   turnstile_enabled: "false",
   turnstile_sitekey: "",
   site_theme_mode: "system",
-  site_theme_design: "classic",
+  site_theme_design: "fluid",
   custom_snippets: "",
   site_origin: "",
   webhook_urls: "",
@@ -163,8 +163,9 @@ const THEME_DESIGN_OPTIONS: {
   desc: string;
   icon: ComponentType<{ className?: string }>;
 }[] = [
-  { id: "classic", name: "Classic Primer", desc: "GitHub Primer 基线 · 站点默认观感", icon: Shapes },
-  { id: "apple", name: "Apple Theme", desc: "HIG · Liquid Glass 玻璃材质（接替原液态玻璃）", icon: Apple },
+  { id: "fluid", name: "液态玻璃 (Fluid)", desc: "流动光斑 · 玻璃卡片 · 青紫高光（浅草物语默认）", icon: Droplets },
+  { id: "classic", name: "Classic Primer", desc: "GitHub Primer 基线", icon: Shapes },
+  { id: "apple", name: "Apple Theme", desc: "HIG · Liquid Glass 玻璃材质", icon: Apple },
   { id: "pixel", name: "Pixel Theme", desc: "Material 3 Expressive · Container 层级 · 弹簧动效", icon: Smartphone },
 ];
 

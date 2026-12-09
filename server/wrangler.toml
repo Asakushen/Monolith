@@ -14,7 +14,13 @@ AUTO_SCHEMA_MIGRATION = "false"
 # AE GraphQL 查询所需的账户 ID；控制台 cloudflare_account_id 优先。
 CLOUDFLARE_ACCOUNT_ID = "54a48beaa1b4d3e852d3f80a74b8de0a"
 # 可选：锁变更后 best-effort 清理区域缓存（需同时配置 CLOUDFLARE_API_TOKEN secret）
-CLOUDFLARE_ZONE_ID = ""
+CLOUDFLARE_ZONE_ID = "f72b9890ed33a04f18bec24792fe5315"
+# 自建光匣（Luma）图床转存配置（保持 STORAGE_PROVIDER 默认 r2，避免中断 R2 备份与历史 /cdn/uploads/* 读路径）
+# 鉴权凭据 IMGBED_TOKEN 存放在 Worker secret 中。
+IMGBED_UPLOAD_URL = "https://pic.bxyz.de/api/v1/upload"
+IMGBED_AUTH_STYLE = "bearer"
+IMGBED_JSON_PATH = "data.links.url"
+IMGBED_MANAGE_API = "lsky"
 
 # D1 数据库绑定
 [[d1_databases]]

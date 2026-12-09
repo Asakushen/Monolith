@@ -185,7 +185,7 @@ async function fetchPublicSettings(env: Env, url: URL): Promise<PublicSeoSetting
 }
 
 function buildSiteContext(url: URL, settings: PublicSeoSettings): SiteContext {
-  const siteTitle = settings.site_title?.trim() || "Monolith";
+  const siteTitle = settings.site_title?.trim() || "浅草物语";
   return {
     origin: url.origin,
     title: siteTitle,
@@ -348,7 +348,7 @@ async function prerenderIndex(context: PrerenderContext, url: URL, pathname: str
 
   let html = indexHtml;
   if (isArchive) {
-    const siteTitle = settings.site_title?.trim() || "Monolith";
+    const siteTitle = settings.site_title?.trim() || "浅草物语";
     const doc = buildPageDocument({
       path: "/archive",
       title: `归档 · ${siteTitle}`,
@@ -410,4 +410,99 @@ const themeForReaders: PagesFunction<Env> = (context) =>
     ? context.next()
     : withSiteTheme(context);
 
-export const onRequest = [withHsts, markdownProxy, themeForReaders, prerender];
+// ========== BEGIN LOCAL MOD: friend-link SSR for /page/link & /friends (浅草物语) ==========
+const FRIEND_LINK_PATHS = new Set(["/page/link", "/page/link/", "/friends", "/friends/"]);
+
+function buildFriendLinkPrerenderBlock(links: { href: string; label: string }[]): string {
+  const items = links
+    .map(
+      (l) =>
+        `    <li><a href="${escapeHtml(l.href)}" rel="noopener noreferrer">${escapeHtml(l.label)}</a></li>`,
+    )
+    .join("\n");
+
+  return [
+    `<!-- LOCAL MOD: friend-link prerender for crawlers / mutual-link checkers; data from /api/friends -->`,
+    `<nav id="friend-links-prerender" aria-label="Friend links" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">`,
+    `  <ul>`,
+    items,
+    `  </ul>`,
+    `</nav>`,
+  ].join("\n");
+}
+
+const friendLinksPrerender: PagesFunction<Env> = async (context) => {
+  const { request, env } = context;
+  const method = request.method.toUpperCase();
+  if (method !== "GET" && method !== "HEAD") {
+    return context.next();
+  }
+
+  const url = new URL(request.url);
+  if (!FRIEND_LINK_PATHS.has(url.pathname)) {
+    return context.next();
+  }
+
+  const pageResponse = await context.next();
+  const contentType = pageResponse.headers.get("content-type") || "";
+  if (pageResponse.status !== 200 || !contentType.includes("text/html") || !hasBackend(env)) {
+    return pageResponse;
+  }
+
+  const html = await pageResponse.text();
+  if (html.includes('id="friend-links-prerender"')) {
+    return new Response(method === "HEAD" ? null : html, {
+      status: pageResponse.status,
+      headers: pageResponse.headers,
+    });
+  }
+
+  try {
+    const dataRes = await fetchBackend(env, url, "/api/friends", {
+      headers: { Accept: "application/json", "User-Agent": "MonolithFriendLinkPrerender/1.0" },
+      signal: AbortSignal.timeout(1500),
+    });
+    if (!dataRes.ok) {
+      return new Response(method === "HEAD" ? null : html, {
+        status: pageResponse.status,
+        headers: pageResponse.headers,
+      });
+    }
+
+    const entries = (await dataRes.json()) as Array<{ name?: string; url?: string }>;
+    const links = Array.isArray(entries)
+      ? entries
+          .filter((entry) => typeof entry.url === "string" && /^https?:\/\//i.test(entry.url))
+          .map((entry) => ({ href: entry.url!, label: entry.name?.trim() || entry.url! }))
+      : [];
+    if (!links.length) {
+      return new Response(method === "HEAD" ? null : html, {
+        status: pageResponse.status,
+        headers: pageResponse.headers,
+      });
+    }
+
+    const injected = buildFriendLinkPrerenderBlock(links);
+    const bodyEnd = html.lastIndexOf("</body>");
+    const enhanced =
+      bodyEnd >= 0 ? `${html.slice(0, bodyEnd)}${injected}${html.slice(bodyEnd)}` : `${html}${injected}`;
+
+    const headers = new Headers(pageResponse.headers);
+    headers.delete("Content-Length");
+    headers.delete("Content-Encoding");
+    headers.delete("ETag");
+    headers.set("X-Friend-Link-Prerender", String(links.length));
+    return new Response(method === "HEAD" ? null : enhanced, {
+      status: pageResponse.status,
+      headers,
+    });
+  } catch {
+    return new Response(method === "HEAD" ? null : html, {
+      status: pageResponse.status,
+      headers: pageResponse.headers,
+    });
+  }
+};
+// ========== END LOCAL MOD: friend-link SSR for /page/link & /friends ==========
+
+export const onRequest = [withHsts, markdownProxy, themeForReaders, friendLinksPrerender, prerender];

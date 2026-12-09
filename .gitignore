@@ -80,3 +80,9 @@ tests/output/
 
 # Claude Code 本机技能与运行时数据
 .claude/
+
+# ────────────────────── LOCAL MOD: 本机备份/临时产物（不推送）──────────────────
+.backup/
+*.bak
+*.bak.*
+*.bak.home-a

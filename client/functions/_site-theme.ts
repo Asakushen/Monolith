@@ -9,7 +9,7 @@ async function loadSiteTheme(env: ApiEnv, url: URL): Promise<string> {
   }
   try {
     const response = await fetchBackend(env, url, "/api/settings/public", {
-      signal: AbortSignal.timeout(500),
+      signal: AbortSignal.timeout(1500),
     });
     if (!response.ok) return "";
     const { site_theme_mode: mode, site_theme_design: design } = await response.json() as Record<string, unknown>;

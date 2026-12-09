@@ -6,8 +6,14 @@ import { R2Adapter } from "../src/storage/object/r2.ts";
 import { app } from "../src/index.ts";
 import { createBaselineSqlite, createTrackingMockD1 } from "./helpers/mock-d1.ts";
 
-test("createDatabase caches D1 schema baseline per binding and single-flights concurrent checks", async () => {
+test("createDatabase caches verified D1 schema baseline per binding without cross-request pending promises", async () => {
   const mock = createTrackingMockD1();
+
+  // 先预热一次：不在 WeakMap 中缓存 pending I/O Promise，避免 Workers 首个请求超时取消后
+  // 因 handle_cross_request_promise_resolution 丢弃 settle 而永久毒化同 isolate 后续请求。
+  const db0 = await createDatabase({ DB: mock.d1, AUTO_SCHEMA_MIGRATION: "false" });
+  assert.ok(db0);
+  assert.equal(mock.queries.length, 22, "initial baseline check runs 11 tables x 2 queries = 22 queries");
 
   const [db1, db2, db3, db4] = await Promise.all([
     createDatabase({ DB: mock.d1, AUTO_SCHEMA_MIGRATION: "false" }),
@@ -19,11 +25,41 @@ test("createDatabase caches D1 schema baseline per binding and single-flights co
   assert.notEqual(db1, db2);
   assert.notEqual(db2, db3);
   assert.notEqual(db3, db4);
-  assert.equal(mock.queries.length, 22, "11 tables x 2 queries should single-flight to 22 queries");
+  assert.equal(mock.queries.length, 22, "subsequent concurrent and sequential createDatabase calls reuse verified baseline");
 
   const db5 = await createDatabase({ DB: mock.d1, AUTO_SCHEMA_MIGRATION: "false" });
   assert.ok(db5);
   assert.equal(mock.queries.length, 22, "subsequent createDatabase calls reuse cached baseline");
+});
+
+test("an aborted or never-settling initial baseline check does not poison subsequent createDatabase calls", async () => {
+  const sqlite = createBaselineSqlite();
+  let stallFirst = true;
+  const mock = createTrackingMockD1(sqlite);
+  const flakyBinding = {
+    prepare(query: string) {
+      const stmt = mock.d1.prepare(query);
+      const origRun = stmt.run.bind(stmt);
+      stmt.run = () => {
+        if (stallFirst) {
+          return new Promise(() => {});
+        }
+        return origRun();
+      };
+      return stmt;
+    },
+  };
+
+  // 模拟首个请求在 ensureSchemaBaseline 完成前被中止（Promise 永不 settle）
+  void createDatabase({ DB: flakyBinding, AUTO_SCHEMA_MIGRATION: "false" });
+  stallFirst = false;
+
+  const db = await createDatabase({ DB: flakyBinding, AUTO_SCHEMA_MIGRATION: "false" });
+  assert.ok(db);
+  assert.equal(mock.queries.length, 22, "second request recovers cleanly and caches verified baseline");
+
+  await createDatabase({ DB: flakyBinding, AUTO_SCHEMA_MIGRATION: "false" });
+  assert.equal(mock.queries.length, 22, "third request reuses cached baseline");
 });
 
 test("failed D1 baseline check evicts from cache so next call retries", async () => {

@@ -50,6 +50,7 @@ type Bindings = {
   AE?: AnalyticsEngineDataset; // Cloudflare Analytics Engine（CF 专属，可选）
   ADMIN_PASSWORD: string;
   JWT_SECRET: string;
+  MCP_API_TOKEN?: string; // 可选：长期管理 API / MCP 静态 Bearer Token（常量时间比对；未设置时仅接受 HS256 JWT）
   REACTION_SALT?: string;
   TURNSTILE_SECRET?: string; // Cloudflare Turnstile 服务端校验密钥（登录防爆破）
   DB_PROVIDER?: string;
@@ -2095,14 +2096,21 @@ app.get("/api/auth/me", async (c) => {
 
 /* ── 管理 API（需要认证）─────────────────── */
 
-// JWT 鉴权中间件
+// 管理鉴权中间件：优先常量时间比对可选 MCP_API_TOKEN，未命中时回退 HS256 JWT 校验
 app.use("/api/admin/*", async (c, next) => {
   const authHeader = c.req.header("Authorization");
   if (!authHeader?.startsWith("Bearer ")) {
     return c.json({ error: "未认证" }, 401);
   }
+  const bearerToken = authHeader.slice(7);
+  const configuredApiToken = c.env.MCP_API_TOKEN?.trim();
+  if (configuredApiToken && bearerToken && (await secretEquals(bearerToken, configuredApiToken))) {
+    c.set("jwtPayload", { sub: "admin", scope: "admin", exp: 0 });
+    await next();
+    return;
+  }
   try {
-    const payload = await verify(authHeader.slice(7), c.env.JWT_SECRET, "HS256");
+    const payload = await verify(bearerToken, c.env.JWT_SECRET, "HS256");
     if (payload.sub !== "admin") return c.json({ error: "认证无效或已过期", code: "admin_unauthorized" }, 401);
     if (payload.scope !== undefined && payload.scope !== "admin") {
       return c.json({ error: "认证无效或已过期", code: "admin_unauthorized" }, 401);

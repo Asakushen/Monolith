@@ -59,6 +59,7 @@ type Bindings = {
   RESEND_API_KEY?: string;
   RESEND_FROM?: string;
   ADMIN_EMAIL?: string;
+  BLOG_NAME?: string;
   SITE_ORIGIN?: string; // 对外公开域名（如 https://monolith-client.pages.dev），用于 sitemap/robots/RSS
   CLOUDFLARE_ACCOUNT_ID?: string; // AE GraphQL 查询用
   CLOUDFLARE_API_TOKEN?: string; // AE GraphQL 查询用（需要 Account Analytics:Read 权限）

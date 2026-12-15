@@ -52,7 +52,7 @@ export function Footer() {
     fetchNavPages().then(setNavPages);
   }, []);
 
-  const displayText = settings.footer_text || `© ${currentYear} Monolith. 使用 Hono + Vite 构建，部署于 Cloudflare 边缘。`;
+  const displayText = settings.footer_text || `© ${currentYear} ${settings.site_title || "浅草物语"}. 使用 Hono + Vite 构建，部署于 Cloudflare 边缘。`;
 
   return (
     <footer className="app-footer mt-auto border-t border-border/40">

@@ -3,7 +3,9 @@
   "include": ["/*"],
   "exclude": [
     "/assets/*",
+    "/fonts/*",
     "/favicon.png",
+    "/apple-touch-icon.png",
     "/favicon-16.png",
     "/favicon-32.png",
     "/favicon-48.png",

@@ -1,0 +1,738 @@
+/* ═══════════════════════════════════════════════════════════════════
+   浅草物语 · Fluid Liquid Glass Theme — 方案 A「星夜琉璃 (Refined Nebula)」
+   双轴主题引擎（data-theme="fluid" × data-mode="dark|light"）：
+   - 实色基元（--card / --popover 不自带 alpha）与四级玻璃分离（L0/L1/L2/L3）
+   - 空心 1px 方向性镜面切边（::before + mask-composite），杜绝 border-box 透紫雾
+   - 特异性说明：块内使用 :root[data-theme="fluid"][data-mode]（0,3,0），
+     压过 globals.css 中 Primer 明暗块（0,2,0）。
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── 液态玻璃 · 暗色（默认 · 星夜琉璃）── */
+:root[data-theme="fluid"],
+:root[data-theme="fluid"][data-mode="dark"] {
+  --background: oklch(0.142 0.016 266);
+  --foreground: oklch(0.95 0.008 265);
+  --card: oklch(0.21 0.020 268);
+  --card-foreground: oklch(0.95 0.008 265);
+  --popover: oklch(0.175 0.020 268);
+  --popover-foreground: oklch(0.95 0.008 265);
+  --primary: oklch(0.94 0.025 282);
+  --primary-foreground: oklch(0.16 0.025 275);
+  --secondary: oklch(0.26 0.026 268);
+  --secondary-foreground: oklch(0.91 0.015 268);
+  --muted: oklch(0.24 0.022 268);
+  --muted-foreground: oklch(0.76 0.020 268);
+  --accent: oklch(0.27 0.038 278);
+  --accent-foreground: oklch(0.95 0.008 265);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0.02 275 / 13%);
+  --input: oklch(1 0.02 275 / 18%);
+  --ring: oklch(0.74 0.12 290);
+  --chart-1: oklch(0.79 0.11 292);
+  --chart-2: oklch(0.76 0.10 238);
+  --chart-3: oklch(0.78 0.10 190);
+  --chart-4: oklch(0.77 0.11 344);
+  --chart-5: oklch(0.76 0.10 148);
+  --radius: 0.75rem;
+  --sidebar: oklch(0.165 0.018 266);
+  --sidebar-foreground: oklch(0.95 0.008 265);
+  --sidebar-primary: oklch(0.80 0.11 292);
+  --sidebar-primary-foreground: oklch(0.15 0.02 268);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border-subtle);
+  --sidebar-ring: var(--ring);
+
+  /* Design System 语义 Token */
+  --background-secondary: oklch(0.165 0.018 266);
+  --surface: oklch(0.21 0.020 268);
+  --surface-secondary: oklch(0.165 0.018 266);
+  --surface-elevated: oklch(0.245 0.022 268);
+  --surface-container-lowest: oklch(0.128 0.016 266);
+  --surface-container-low: oklch(0.165 0.018 266);
+  --surface-container: oklch(0.205 0.020 268);
+  --surface-container-high: oklch(0.245 0.022 268);
+  --surface-container-highest: oklch(0.285 0.024 270);
+  --foreground-secondary: oklch(0.76 0.020 268);
+  --foreground-tertiary: oklch(0.61 0.018 268);
+  --foreground-disabled: oklch(0.45 0.014 268);
+  --primary-container: oklch(0.74 0.12 292 / 16%);
+  --primary-container-foreground: oklch(0.86 0.09 292);
+  --secondary-container: oklch(0.25 0.028 268);
+  --secondary-container-foreground: oklch(0.92 0.014 265);
+  --tertiary: oklch(0.80 0.11 292);
+  --tertiary-container: oklch(0.75 0.12 292 / 14%);
+  --tertiary-container-foreground: oklch(0.86 0.09 292);
+  --success: oklch(0.74 0.15 150);
+  --success-foreground: oklch(0.16 0.03 150);
+  --success-container: oklch(0.74 0.15 150 / 16%);
+  --warning: oklch(0.82 0.14 85);
+  --warning-foreground: oklch(0.20 0.04 85);
+  --warning-container: oklch(0.82 0.14 85 / 16%);
+  --error: oklch(0.704 0.191 22.216);
+  --error-foreground: oklch(0.16 0.03 25);
+  --error-container: oklch(0.704 0.191 22.216 / 16%);
+  --info: oklch(0.75 0.11 240);
+  --info-foreground: oklch(0.16 0.03 240);
+  --info-container: oklch(0.75 0.11 240 / 16%);
+  --border-subtle: oklch(1 0.02 275 / 9%);
+  --border-strong: oklch(1 0.02 275 / 22%);
+  --focus-ring: var(--ring);
+  --glass-border: oklch(0.92 0.02 275 / 24%);
+
+  /* v2.10.0 引擎动效 / 海拔 / 材质 / 字体 Token */
+  --font-code: ui-monospace, "SF Mono", "Cascadia Code", "Fira Code", Consolas, monospace;
+  --motion-fast: 160ms;
+  --motion-normal: 280ms;
+  --motion-slow: 400ms;
+  --ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-decelerate: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-accelerate: cubic-bezier(0.32, 0, 0.67, 0);
+  --spring-soft: cubic-bezier(0.25, 1, 0.5, 1);
+  --spring-medium: cubic-bezier(0.22, 1.08, 0.36, 1);
+  --spring-bouncy: cubic-bezier(0.30, 1.22, 0.55, 1);
+  --state-hover: 0.06;
+  --state-pressed: 0.10;
+  --shadow-e1: 0 2px 8px -4px rgba(0, 0, 0, 0.36);
+  --shadow-e2: 0 12px 30px -14px rgba(0, 0, 0, 0.48);
+  --shadow-e3: 0 22px 54px -14px rgba(0, 0, 0, 0.58);
+  --shadow-glass: 0 14px 34px -16px rgba(0, 0, 0, 0.50);
+  --material-blur: 24px;
+  --material-saturate: 1.6;
+  --material-tint: color-mix(in oklch, var(--background) 74%, transparent);
+  --material-tint-strong: oklch(0.16 0.020 268 / 88%);
+
+  /* Fluid 四级玻璃材质 Token */
+  --fluid-l1: oklch(0.22 0.020 268 / 40%);
+  --fluid-l2: oklch(0.21 0.020 268 / 60%);
+  --fluid-l2-hover: oklch(0.235 0.024 268 / 68%);
+  --fluid-l3: oklch(0.16 0.020 268 / 88%);
+  --fluid-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.012) 40%, transparent 100%);
+  --fluid-sheen-hover: linear-gradient(155deg, rgba(255, 255, 255, 0.088) 0%, rgba(255, 255, 255, 0.018) 40%, transparent 100%);
+  --fluid-rim-start: rgba(226, 232, 255, 0.30);
+  --fluid-rim-mid: rgba(255, 255, 255, 0.04);
+  --fluid-rim-end: rgba(196, 181, 253, 0.20);
+  --fluid-rim-hover-start: rgba(235, 240, 255, 0.44);
+  --fluid-rim-hover-end: rgba(196, 181, 253, 0.32);
+  --fluid-inset-top: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --fluid-inset-soft: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --fluid-shadow-l2-hover: 0 22px 46px -18px oklch(0.68 0.14 292 / 26%), 0 12px 28px -14px rgba(0, 0, 0, 0.52);
+  --fluid-card-radius: 16px;
+  --fluid-panel-radius: 14px;
+  --fluid-bento-radius: 20px;
+
+  /* 文章排版 */
+  --prose-body: oklch(0.90 0.008 265);
+  --prose-h2: oklch(0.97 0.008 265);
+  --prose-h3: oklch(0.95 0.008 265);
+  --prose-h4: oklch(0.93 0.008 265);
+  --prose-strong: oklch(0.97 0.008 265);
+  --prose-link: oklch(0.80 0.11 292);
+  --prose-link-hover: oklch(0.88 0.12 292);
+  --prose-link-underline: oklch(0.80 0.11 292 / 38%);
+  --prose-link-underline-hover: oklch(0.88 0.12 292 / 65%);
+  --prose-link-accent: var(--prose-link);
+  --prose-marker: oklch(0.65 0.04 275);
+  --prose-quote-border: oklch(0.76 0.12 292 / 60%);
+  --prose-quote-bg: oklch(0.75 0.12 292 / 9%);
+  --prose-quote-text: oklch(0.83 0.018 268);
+  --prose-code-bg: oklch(1 0.02 275 / 7%);
+  --prose-code-border: oklch(1 0.02 275 / 11%);
+  --prose-code-text: oklch(0.82 0.10 292);
+  --prose-hr: oklch(1 0.02 275 / 10%);
+  --prose-table-border: oklch(1 0.02 275 / 9%);
+  --prose-th-bg: oklch(1 0.02 275 / 5%);
+  --prose-th-text: oklch(0.94 0.01 268);
+  --prose-th-border: oklch(1 0.02 275 / 12%);
+  --prose-td-text: oklch(0.82 0.015 268);
+  --prose-td-border: oklch(1 0.02 275 / 8%);
+  --prose-tr-hover-bg: oklch(1 0.02 275 / 3%);
+  --prose-figure-border: oklch(1 0.02 275 / 9%);
+  --prose-figcaption: oklch(0.65 0.03 272);
+
+  /* 代码块（实色一致基底，杜绝 sticky 行号竖条接缝） */
+  --code-bg: oklch(0.128 0.018 268);
+  --code-border: oklch(1 0.02 275 / 12%);
+  --code-text: oklch(0.90 0.01 270);
+  --code-header-bg: oklch(0.158 0.020 268);
+  --code-header-border: oklch(1 0.02 275 / 10%);
+  --code-lang-text: oklch(0.70 0.05 282);
+  --code-title-bg: oklch(0.152 0.020 268);
+  --code-title-border: oklch(1 0.02 275 / 10%);
+  --code-title-text: oklch(0.72 0.03 275);
+  --code-line-text: oklch(0.54 0.03 272);
+  --code-line-num-bg: var(--code-bg);
+  --code-copy-bg: oklch(1 0.02 275 / 6%);
+  --code-copy-border: oklch(1 0.02 275 / 11%);
+  --code-copy-text: oklch(0.72 0.04 280);
+  --code-copy-hover-bg: oklch(1 0.02 275 / 11%);
+  --code-copy-hover-border: oklch(1 0.02 275 / 18%);
+  --code-copy-hover-text: oklch(0.88 0.05 288);
+  --code-highlight-bg: oklch(0.75 0.12 292 / 12%);
+  --code-highlight-border: oklch(0.75 0.12 292);
+  --code-mobile-radius: 10px;
+
+  /* 代码高亮（青紫系） */
+  --hljs-base: oklch(0.90 0.01 270);
+  --hljs-keyword: oklch(0.80 0.14 300);
+  --hljs-string: oklch(0.78 0.12 160);
+  --hljs-number: oklch(0.82 0.12 75);
+  --hljs-comment: oklch(0.62 0.04 275);
+  --hljs-function: oklch(0.82 0.11 240);
+  --hljs-title: oklch(0.85 0.12 240);
+  --hljs-params: oklch(0.82 0.07 75);
+  --hljs-type: oklch(0.80 0.11 265);
+  --hljs-literal: oklch(0.80 0.12 50);
+  --hljs-attr: oklch(0.82 0.10 100);
+  --hljs-property: oklch(0.84 0.09 240);
+  --hljs-meta: oklch(0.72 0.09 275);
+  --hljs-punctuation: oklch(0.68 0.02 270);
+  --hljs-variable: oklch(0.86 0.07 240);
+  --hljs-tag: oklch(0.78 0.12 20);
+  --hljs-selector: oklch(0.80 0.12 100);
+
+  /* 目录（统一星夜紫高亮） */
+  --toc-text: oklch(0.62 0.025 270);
+  --toc-hover-text: oklch(0.90 0.015 268);
+  --toc-hover-bg: oklch(1 0.02 275 / 5%);
+  --toc-hover-border: oklch(1 0.02 275 / 14%);
+  --toc-active-text: oklch(0.86 0.10 292);
+  --toc-active-bg: oklch(0.75 0.12 292 / 12%);
+  --toc-active-border: var(--prose-link);
+
+  /* 系列导航 */
+  --series-border: oklch(1 0.02 275 / 16%);
+  --series-bg: var(--fluid-l1);
+  --series-header-border: oklch(1 0.02 275 / 12%);
+  --series-toggle-text: oklch(0.78 0.03 275);
+  --series-toggle-hover: oklch(0.95 0.02 275);
+  --series-title: oklch(0.84 0.10 295);
+  --series-docs-text: oklch(0.75 0.04 280);
+  --series-docs-border: oklch(1 0.02 275 / 16%);
+  --series-docs-hover-text: oklch(0.95 0.03 280);
+  --series-docs-hover-border: oklch(0.80 0.10 292 / 50%);
+  --series-docs-hover-bg: oklch(0.80 0.10 292 / 12%);
+  --series-docs-focus: oklch(0.80 0.10 292 / 70%);
+  --series-list-border: oklch(1 0.02 275 / 12%);
+  --series-link-text: oklch(0.74 0.03 275);
+  --series-link-hover-text: oklch(0.95 0.03 275);
+  --series-link-hover-bg: oklch(0.80 0.10 292 / 10%);
+  --series-current-text: oklch(0.88 0.10 295);
+  --series-current-bg: oklch(0.75 0.12 292 / 12%);
+  --series-current-border: var(--prose-link);
+  --series-arrow-text: oklch(0.75 0.03 275);
+  --series-arrow-hover-text: oklch(0.95 0.03 275);
+  --series-arrow-hover-bg: oklch(0.80 0.10 292 / 10%);
+
+  /* 评论表情 */
+  --reaction-label: oklch(0.62 0.03 272);
+  --reaction-btn-border: oklch(1 0.02 275 / 16%);
+  --reaction-btn-bg: oklch(1 0.02 275 / 5%);
+  --reaction-btn-text: oklch(0.76 0.03 272);
+  --reaction-btn-hover-border: oklch(0.80 0.10 292 / 48%);
+  --reaction-btn-hover-bg: oklch(0.80 0.10 292 / 12%);
+  --reaction-active-border: oklch(0.78 0.11 292 / 60%);
+  --reaction-active-bg: oklch(0.75 0.12 292 / 14%);
+  --reaction-active-text: oklch(0.90 0.10 295);
+  --reaction-active-hover-border: oklch(0.78 0.11 292 / 80%);
+  --reaction-active-hover-bg: oklch(0.75 0.12 292 / 20%);
+
+  /* 分析面板 */
+  --analytics-card-bg: oklch(0.21 0.020 268 / 55%);
+  --analytics-card-border: oklch(1 0.02 275 / 14%);
+  --analytics-value: oklch(0.94 0.015 270);
+  --analytics-section-title: oklch(0.80 0.03 275);
+  --analytics-section-title-border: oklch(1 0.02 275 / 14%);
+  --analytics-bar-bg: linear-gradient(to top, oklch(0.55 0.11 292), oklch(0.78 0.11 285));
+  --analytics-bar-track-bg: oklch(1 0.02 275 / 9%);
+  --analytics-surface-bg: oklch(0.18 0.02 268 / 55%);
+  --analytics-surface-border: oklch(1 0.02 275 / 12%);
+  --analytics-filter-hover-bg: oklch(0.80 0.10 292 / 12%);
+  --analytics-filter-hover-border: oklch(0.80 0.10 292 / 55%);
+
+  color-scheme: dark;
+}
+
+/* ── 液态玻璃 · 亮色（冰透瓷白）── */
+:root[data-theme="fluid"][data-mode="light"] {
+  --background: oklch(0.978 0.008 278);
+  --foreground: oklch(0.19 0.025 275);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.19 0.025 275);
+  --popover: oklch(0.992 0.004 278);
+  --popover-foreground: oklch(0.19 0.025 275);
+  --primary: oklch(0.22 0.035 278);
+  --primary-foreground: oklch(0.985 0.004 278);
+  --secondary: oklch(0.935 0.016 280);
+  --secondary-foreground: oklch(0.25 0.03 278);
+  --muted: oklch(0.938 0.014 280);
+  --muted-foreground: oklch(0.45 0.025 275);
+  --accent: oklch(0.925 0.024 282);
+  --accent-foreground: oklch(0.20 0.03 278);
+  --destructive: oklch(0.55 0.23 27);
+  --border: oklch(0.45 0.02 275 / 14%);
+  --input: oklch(0.45 0.02 275 / 19%);
+  --ring: oklch(0.54 0.14 288);
+  --chart-1: oklch(0.55 0.13 295);
+  --chart-2: oklch(0.55 0.10 245);
+  --chart-3: oklch(0.55 0.12 195);
+  --chart-4: oklch(0.55 0.11 350);
+  --chart-5: oklch(0.52 0.09 135);
+  --radius: 0.75rem;
+  --sidebar: oklch(0.965 0.010 280);
+  --sidebar-foreground: oklch(0.19 0.025 275);
+  --sidebar-primary: oklch(0.52 0.13 292);
+  --sidebar-primary-foreground: oklch(0.985 0.004 278);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border-subtle);
+  --sidebar-ring: var(--ring);
+
+  /* Design System 语义 Token */
+  --background-secondary: oklch(0.952 0.012 280);
+  --surface: oklch(1 0 0);
+  --surface-secondary: oklch(0.962 0.010 280);
+  --surface-elevated: oklch(1 0 0);
+  --surface-container-lowest: oklch(1 0 0);
+  --surface-container-low: oklch(0.978 0.008 280);
+  --surface-container: oklch(0.952 0.012 280);
+  --surface-container-high: oklch(0.928 0.016 280);
+  --surface-container-highest: oklch(0.898 0.020 282);
+  --foreground-secondary: oklch(0.45 0.025 275);
+  --foreground-tertiary: oklch(0.54 0.022 275);
+  --foreground-disabled: oklch(0.68 0.016 278);
+  --primary-container: oklch(0.56 0.13 290 / 12%);
+  --primary-container-foreground: oklch(0.40 0.13 290);
+  --secondary-container: oklch(0.935 0.016 280);
+  --secondary-container-foreground: oklch(0.24 0.03 278);
+  --tertiary: oklch(0.48 0.14 292);
+  --tertiary-container: oklch(0.52 0.13 292 / 11%);
+  --tertiary-container-foreground: oklch(0.40 0.13 292);
+  --success: oklch(0.52 0.16 150);
+  --success-foreground: oklch(0.99 0.005 150);
+  --success-container: oklch(0.52 0.16 150 / 12%);
+  --warning: oklch(0.70 0.15 75);
+  --warning-foreground: oklch(0.20 0.04 75);
+  --warning-container: oklch(0.70 0.15 75 / 12%);
+  --error: oklch(0.55 0.23 27);
+  --error-foreground: oklch(0.99 0.005 25);
+  --error-container: oklch(0.55 0.23 27 / 12%);
+  --info: oklch(0.54 0.14 250);
+  --info-foreground: oklch(0.99 0.005 250);
+  --info-container: oklch(0.54 0.14 250 / 12%);
+  --border-subtle: oklch(0.45 0.02 275 / 10%);
+  --border-strong: oklch(0.45 0.02 275 / 24%);
+  --focus-ring: var(--ring);
+  --glass-border: oklch(0.45 0.04 285 / 18%);
+
+  /* 亮色海拔 / 材质 / 四级玻璃 */
+  --shadow-e1: 0 2px 8px -4px oklch(0.30 0.03 275 / 9%);
+  --shadow-e2: 0 12px 30px -14px oklch(0.30 0.04 275 / 14%), 0 2px 6px -2px oklch(0.30 0.03 275 / 6%);
+  --shadow-e3: 0 20px 48px -12px oklch(0.26 0.03 275 / 18%);
+  --shadow-glass: 0 12px 30px -14px oklch(0.30 0.04 275 / 14%), 0 2px 6px -2px oklch(0.30 0.03 275 / 6%);
+  --material-tint: color-mix(in oklch, var(--background) 76%, transparent);
+  --material-tint-strong: oklch(0.992 0.004 278 / 90%);
+
+  --fluid-l1: oklch(1 0 0 / 60%);
+  --fluid-l2: oklch(1 0 0 / 80%);
+  --fluid-l2-hover: oklch(1 0 0 / 90%);
+  --fluid-l3: oklch(0.992 0.004 278 / 90%);
+  --fluid-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.10) 45%, transparent 100%);
+  --fluid-sheen-hover: linear-gradient(155deg, rgba(255, 255, 255, 0.70) 0%, rgba(255, 255, 255, 0.16) 45%, transparent 100%);
+  --fluid-rim-start: rgba(255, 255, 255, 0.98);
+  --fluid-rim-mid: rgba(120, 130, 180, 0.12);
+  --fluid-rim-end: rgba(167, 139, 250, 0.28);
+  --fluid-rim-hover-start: rgba(255, 255, 255, 1);
+  --fluid-rim-hover-end: rgba(139, 92, 246, 0.38);
+  --fluid-inset-top: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --fluid-inset-soft: inset 0 1px 0 rgba(255, 255, 255, 0.80);
+  --fluid-shadow-l2-hover: 0 18px 38px -14px oklch(0.48 0.10 288 / 20%), 0 6px 14px -4px oklch(0.30 0.03 275 / 8%);
+
+  /* 文章排版 */
+  --prose-body: oklch(0.28 0.02 278);
+  --prose-h2: oklch(0.16 0.03 278);
+  --prose-h3: oklch(0.20 0.03 278);
+  --prose-h4: oklch(0.23 0.03 278);
+  --prose-strong: oklch(0.16 0.03 278);
+  --prose-link: oklch(0.46 0.14 288);
+  --prose-link-hover: oklch(0.36 0.15 288);
+  --prose-link-underline: oklch(0.46 0.14 288 / 40%);
+  --prose-link-underline-hover: oklch(0.36 0.15 288 / 70%);
+  --prose-link-accent: var(--prose-link);
+  --prose-marker: oklch(0.48 0.04 280);
+  --prose-quote-border: oklch(0.52 0.13 290 / 58%);
+  --prose-quote-bg: oklch(0.55 0.12 290 / 6%);
+  --prose-quote-text: oklch(0.40 0.025 278);
+  --prose-code-bg: oklch(0.45 0.03 282 / 7%);
+  --prose-code-border: oklch(0.45 0.03 282 / 12%);
+  --prose-code-text: oklch(0.42 0.13 290);
+  --prose-hr: oklch(0.45 0.02 280 / 12%);
+  --prose-table-border: oklch(0.45 0.02 280 / 12%);
+  --prose-th-bg: oklch(0.45 0.02 280 / 5%);
+  --prose-th-text: oklch(0.22 0.03 278);
+  --prose-th-border: oklch(0.45 0.02 280 / 15%);
+  --prose-td-text: oklch(0.34 0.02 278);
+  --prose-td-border: oklch(0.45 0.02 280 / 9%);
+  --prose-tr-hover-bg: oklch(0.45 0.02 280 / 3%);
+  --prose-figure-border: oklch(0.45 0.02 280 / 11%);
+  --prose-figcaption: oklch(0.48 0.03 280);
+
+  /* 代码块 */
+  --code-bg: oklch(0.958 0.008 278);
+  --code-border: oklch(0.45 0.03 282 / 14%);
+  --code-text: oklch(0.28 0.02 278);
+  --code-header-bg: oklch(0.938 0.010 278);
+  --code-header-border: oklch(0.45 0.03 282 / 12%);
+  --code-lang-text: oklch(0.46 0.06 285);
+  --code-title-bg: oklch(0.942 0.010 278);
+  --code-title-border: oklch(0.45 0.03 282 / 12%);
+  --code-title-text: oklch(0.46 0.03 280);
+  --code-line-text: oklch(0.58 0.025 280);
+  --code-line-num-bg: var(--code-bg);
+  --code-copy-bg: oklch(0.92 0.015 280);
+  --code-copy-border: oklch(0.45 0.03 282 / 16%);
+  --code-copy-text: oklch(0.45 0.03 280);
+  --code-copy-hover-bg: oklch(0.89 0.02 282);
+  --code-copy-hover-border: oklch(0.45 0.03 282 / 24%);
+  --code-copy-hover-text: oklch(0.22 0.03 278);
+  --code-highlight-bg: oklch(0.56 0.13 290 / 11%);
+  --code-highlight-border: oklch(0.56 0.13 290);
+  --code-mobile-radius: 10px;
+
+  /* 代码高亮 */
+  --hljs-base: oklch(0.28 0.02 278);
+  --hljs-keyword: oklch(0.42 0.16 296);
+  --hljs-string: oklch(0.44 0.13 162);
+  --hljs-number: oklch(0.46 0.13 70);
+  --hljs-comment: oklch(0.52 0.025 278);
+  --hljs-function: oklch(0.41 0.13 245);
+  --hljs-title: oklch(0.41 0.13 245);
+  --hljs-params: oklch(0.44 0.09 70);
+  --hljs-type: oklch(0.42 0.12 280);
+  --hljs-literal: oklch(0.43 0.13 45);
+  --hljs-attr: oklch(0.46 0.11 95);
+  --hljs-property: oklch(0.42 0.10 245);
+  --hljs-meta: oklch(0.44 0.09 280);
+  --hljs-punctuation: oklch(0.42 0.02 278);
+  --hljs-variable: oklch(0.41 0.08 245);
+  --hljs-tag: oklch(0.45 0.15 18);
+  --hljs-selector: oklch(0.46 0.12 95);
+
+  /* 目录 */
+  --toc-text: oklch(0.46 0.025 278);
+  --toc-hover-text: oklch(0.20 0.03 278);
+  --toc-hover-bg: oklch(0.45 0.03 280 / 6%);
+  --toc-hover-border: oklch(0.45 0.03 280 / 18%);
+  --toc-active-text: oklch(0.44 0.13 290);
+  --toc-active-bg: oklch(0.54 0.13 290 / 9%);
+  --toc-active-border: var(--prose-link);
+
+  /* 系列导航 */
+  --series-border: oklch(0.45 0.03 282 / 18%);
+  --series-bg: var(--fluid-l1);
+  --series-header-border: oklch(0.45 0.03 282 / 12%);
+  --series-toggle-text: oklch(0.42 0.03 278);
+  --series-toggle-hover: oklch(0.18 0.03 278);
+  --series-title: oklch(0.46 0.13 292);
+  --series-docs-text: oklch(0.42 0.03 278);
+  --series-docs-border: oklch(0.45 0.03 282 / 22%);
+  --series-docs-hover-text: oklch(0.18 0.03 278);
+  --series-docs-hover-border: oklch(0.46 0.13 290 / 48%);
+  --series-docs-hover-bg: oklch(0.92 0.025 290 / 70%);
+  --series-docs-focus: oklch(0.46 0.13 290);
+  --series-list-border: oklch(0.45 0.03 282 / 12%);
+  --series-link-text: oklch(0.42 0.03 278);
+  --series-link-hover-text: oklch(0.18 0.03 278);
+  --series-link-hover-bg: oklch(0.92 0.025 290 / 70%);
+  --series-current-text: oklch(0.44 0.13 290);
+  --series-current-bg: oklch(0.56 0.13 290 / 10%);
+  --series-current-border: var(--prose-link);
+  --series-arrow-text: oklch(0.42 0.03 278);
+  --series-arrow-hover-text: oklch(0.18 0.03 278);
+  --series-arrow-hover-bg: oklch(0.92 0.025 290 / 70%);
+
+  /* 评论表情 */
+  --reaction-label: oklch(0.48 0.03 278);
+  --reaction-btn-border: oklch(0.45 0.03 282 / 18%);
+  --reaction-btn-bg: oklch(1 0 0 / 65%);
+  --reaction-btn-text: oklch(0.40 0.03 278);
+  --reaction-btn-hover-border: oklch(0.54 0.13 290 / 48%);
+  --reaction-btn-hover-bg: oklch(0.93 0.025 290 / 75%);
+  --reaction-active-border: oklch(0.54 0.13 290 / 55%);
+  --reaction-active-bg: oklch(0.56 0.13 290 / 11%);
+  --reaction-active-text: oklch(0.44 0.13 290);
+  --reaction-active-hover-border: oklch(0.54 0.13 290 / 75%);
+  --reaction-active-hover-bg: oklch(0.56 0.13 290 / 17%);
+
+  /* 分析面板 */
+  --analytics-card-bg: oklch(1 0 0 / 75%);
+  --analytics-card-border: oklch(0.45 0.03 282 / 18%);
+  --analytics-value: oklch(0.18 0.03 278);
+  --analytics-section-title: oklch(0.36 0.03 278);
+  --analytics-section-title-border: oklch(0.45 0.03 282 / 15%);
+  --analytics-bar-bg: linear-gradient(to top, oklch(0.46 0.12 290), oklch(0.66 0.11 285));
+  --analytics-bar-track-bg: oklch(0.92 0.015 282);
+  --analytics-surface-bg: oklch(0.97 0.008 280);
+  --analytics-surface-border: oklch(0.45 0.03 282 / 16%);
+  --analytics-filter-hover-bg: oklch(0.93 0.02 288);
+  --analytics-filter-hover-border: oklch(0.46 0.12 290 / 50%);
+
+  color-scheme: light;
+}
+
+/* ── 全局选中色 ── */
+[data-theme="fluid"] ::selection {
+  background: oklch(0.72 0.14 292 / 34%);
+}
+[data-theme="fluid"][data-mode="light"] ::selection {
+  background: oklch(0.62 0.14 288 / 22%);
+}
+
+/* ── L0 星夜极光环境背景（替代工程网格）── */
+[data-theme="fluid"] body {
+  background-image: none;
+}
+
+[data-theme="fluid"] .hero-grid {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+[data-theme="fluid"] body::before,
+[data-theme="fluid"] body::after {
+  content: "";
+  position: fixed;
+  inset: -10%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* 暗色极光（收敛主辅色：靛蓝 + 雾紫 + 轻青/冷粉点缀） */
+[data-theme="fluid"] body::before {
+  background:
+    radial-gradient(38% 45% at 12% 16%, color-mix(in oklch, #5b6cf9 20%, transparent), transparent 70%),
+    radial-gradient(34% 42% at 86% 14%, color-mix(in oklch, #9d7cf8 16%, transparent), transparent 70%);
+  animation: fluid-aurora-drift 52s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+
+[data-theme="fluid"] body::after {
+  background:
+    radial-gradient(40% 46% at 72% 84%, color-mix(in oklch, #38bdf8 9%, transparent), transparent 70%),
+    radial-gradient(28% 34% at 22% 82%, color-mix(in oklch, #e879a9 8%, transparent), transparent 70%);
+  opacity: 0.85;
+  animation: fluid-aurora-drift 64s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate-reverse;
+}
+
+/* 亮色极光（冰雾浅晕） */
+[data-theme="fluid"][data-mode="light"] body::before {
+  background:
+    radial-gradient(38% 45% at 12% 16%, color-mix(in oklch, #c7d2fe 28%, transparent), transparent 70%),
+    radial-gradient(34% 42% at 86% 14%, color-mix(in oklch, #e9d5ff 24%, transparent), transparent 70%);
+}
+
+[data-theme="fluid"][data-mode="light"] body::after {
+  background:
+    radial-gradient(40% 46% at 72% 84%, color-mix(in oklch, #bae6fd 18%, transparent), transparent 70%),
+    radial-gradient(28% 34% at 22% 82%, color-mix(in oklch, #fbcfe8 16%, transparent), transparent 70%);
+}
+
+@keyframes fluid-aurora-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(2%, -2.5%, 0) scale(1.06); }
+  100% { transform: translate3d(-2.5%, 2%, 0) scale(1.03); }
+}
+
+/* 专注阅读模式下彻底隐藏极光，避免污染纸面 */
+html[data-theme="fluid"][data-reading-theme] body::before,
+html[data-theme="fluid"][data-reading-theme] body::after {
+  display: none !important;
+}
+
+/* ── L1 静态薄雾面板（侧栏、文章头卡、归档、友链、留言、About Bento）── */
+[data-theme="fluid"] .glass-panel {
+  background: var(--fluid-l1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--fluid-panel-radius);
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  backdrop-filter: blur(14px) saturate(1.35);
+  box-shadow: var(--fluid-inset-soft), var(--shadow-e1);
+}
+
+/* ── L2 交互玻璃主卡（文章卡、About Hero、可交互卡片）── */
+[data-theme="fluid"] article.glass-surface,
+[data-theme="fluid"] .about-hero-shell.glass-surface,
+[data-theme="fluid"] .card-hover {
+  position: relative;
+  background: var(--fluid-sheen), var(--fluid-l2);
+  border: 1px solid transparent;
+  border-radius: var(--fluid-card-radius);
+  -webkit-backdrop-filter: blur(18px) saturate(1.45);
+  backdrop-filter: blur(18px) saturate(1.45);
+  box-shadow: var(--fluid-inset-top), var(--shadow-glass);
+  transition: transform 320ms var(--spring-medium), box-shadow 320ms var(--ease-standard), background 240ms ease;
+}
+
+/* 空心 1px 方向性冷白/微紫镜面切边 */
+[data-theme="fluid"] article.glass-surface::before,
+[data-theme="fluid"] .about-hero-shell.glass-surface::before,
+[data-theme="fluid"] .card-hover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, var(--fluid-rim-start) 0%, var(--fluid-rim-mid) 45%, var(--fluid-rim-end) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+[data-theme="fluid"] article.glass-surface:hover,
+[data-theme="fluid"] .card-hover:hover {
+  transform: translateY(-2px);
+  background: var(--fluid-sheen-hover), var(--fluid-l2-hover);
+  box-shadow: var(--fluid-inset-top), var(--fluid-shadow-l2-hover);
+}
+
+[data-theme="fluid"] article.glass-surface:hover::before,
+[data-theme="fluid"] .card-hover:hover::before {
+  background: linear-gradient(135deg, var(--fluid-rim-hover-start) 0%, var(--fluid-rim-mid) 45%, var(--fluid-rim-hover-end) 100%);
+}
+
+/* 文章卡 side 模式内嵌圆角封面 */
+[data-theme="fluid"] article.glass-surface .article-cover-mobile {
+  height: 148px;
+  padding: 10px 10px 0 10px;
+  border-bottom: 0;
+}
+
+[data-theme="fluid"] article.glass-surface .article-cover-side {
+  padding: 10px 10px 10px 0;
+  border-left: 0;
+}
+
+[data-theme="fluid"] article.glass-surface .article-cover-frame {
+  border-radius: calc(var(--fluid-card-radius) - 6px);
+  border: 1px solid var(--border-subtle);
+}
+
+/* ── L3 高实度悬浮遮挡层（Header、弹窗、Cookie 条、阅读偏好、搜索、抽屉）── */
+[data-theme="fluid"] .app-header {
+  background: var(--material-tint);
+  -webkit-backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturate));
+  backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturate));
+  border-bottom-color: var(--border);
+}
+
+[data-theme="fluid"] .glass-overlay,
+[data-theme="fluid"] [data-slot="dialog-content"],
+[data-theme="fluid"] [data-slot="popover-content"] {
+  background: var(--fluid-l3);
+  border-color: var(--border);
+  border-radius: var(--fluid-card-radius);
+  -webkit-backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturate));
+  backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturate));
+  box-shadow: var(--fluid-inset-soft), var(--shadow-e3);
+}
+
+/* Sheet 保留单侧边框，不用 border 简写四边覆盖 */
+[data-theme="fluid"] [data-slot="sheet-content"] {
+  background: var(--fluid-l3);
+  border-color: var(--border);
+  -webkit-backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturate));
+  backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturate));
+}
+
+/* ── 标签、Hero 按钮、SparkLine、About 圆角、系列导航 ── */
+[data-theme="fluid"] .tag-chip {
+  color: var(--foreground-secondary);
+  background: color-mix(in oklch, var(--foreground) 5.5%, transparent);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+}
+
+[data-theme="fluid"] .hero-action-chip {
+  background: var(--fluid-l1);
+  border-color: var(--border-subtle);
+  border-radius: 8px;
+  -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  backdrop-filter: blur(12px) saturate(1.3);
+  color: var(--foreground-secondary);
+}
+
+[data-theme="fluid"] .hero-action-chip:hover {
+  background: var(--fluid-l2);
+  border-color: var(--border-strong);
+  color: var(--foreground);
+}
+
+[data-theme="fluid"] .sparkline-svg {
+  color: var(--prose-link);
+}
+
+[data-theme="fluid"] .about-card {
+  border-radius: var(--fluid-bento-radius);
+}
+
+[data-theme="fluid"] .series-nav {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-radius: var(--fluid-panel-radius);
+}
+
+/* 行号：对齐实色代码区背景 */
+[data-theme="fluid"] .prose-monolith pre code .line-number {
+  background: var(--code-line-num-bg);
+}
+
+/* 阅读进度条：星夜渐变 */
+[data-theme="fluid"] .reading-progress-bar {
+  background: linear-gradient(90deg, #818cf8, #c084fc, #38bdf8);
+}
+
+/* ── 无 backdrop-filter 环境降级 ── */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-theme="fluid"] .glass-panel,
+  [data-theme="fluid"] article.glass-surface,
+  [data-theme="fluid"] .about-hero-shell.glass-surface {
+    background: var(--card) !important;
+  }
+  [data-theme="fluid"] .glass-overlay {
+    background: var(--popover) !important;
+  }
+}
+
+/* ── 入场动效（单段克制弹簧，消除双重过冲抖动）── */
+[data-theme="fluid"] .animate-fade-in-up {
+  animation: fluid-in-up 0.48s var(--spring-medium) both;
+}
+
+[data-theme="fluid"] .animate-fade-in {
+  animation: fluid-in 0.38s var(--ease-standard) both;
+}
+
+[data-theme="fluid"] .scroll-animate.is-visible {
+  animation: fluid-in-up 0.48s var(--spring-medium) both;
+}
+
+@keyframes fluid-in-up {
+  0% { opacity: 0; transform: translateY(14px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fluid-in {
+  0% { opacity: 0; transform: scale(0.985); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* 移动端暂停全屏极光动画降功耗，reduced-motion 关闭装饰动画（不取消 .delay-* 以防 opacity:0 卡死） */
+@media (max-width: 768px), (prefers-reduced-motion: reduce) {
+  [data-theme="fluid"] body::before,
+  [data-theme="fluid"] body::after {
+    animation: none !important;
+  }
+}

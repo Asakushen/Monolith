@@ -99,7 +99,7 @@ const defaultSettings: Settings = {
   turnstile_enabled: "false",
   turnstile_sitekey: "",
   site_theme_mode: "system",
-  site_theme_design: "classic",
+  site_theme_design: "fluid",
   custom_snippets: "",
   site_origin: "",
   webhook_urls: "",
@@ -168,8 +168,9 @@ const THEME_DESIGN_OPTIONS: {
   desc: string;
   icon: IconName;
 }[] = [
-  { id: "classic", name: "Classic Primer", desc: "GitHub Primer 基线 · 站点默认观感", icon: "shapes" },
-  { id: "apple", name: "Apple Theme", desc: "HIG · Liquid Glass 玻璃材质（接替原液态玻璃）", icon: "apple" },
+  { id: "fluid", name: "液态玻璃 (Fluid)", desc: "星夜琉璃 · 流动极光 · 四级镜面玻璃（浅草物语默认）", icon: "droplets" },
+  { id: "classic", name: "Classic Primer", desc: "GitHub Primer 基线", icon: "shapes" },
+  { id: "apple", name: "Apple Theme", desc: "HIG · Liquid Glass 玻璃材质", icon: "apple" },
   { id: "pixel", name: "Pixel Theme", desc: "Material 3 Expressive · Container 层级 · 弹簧动效", icon: "smartphone" },
 ];
 

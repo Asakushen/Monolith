@@ -1,21 +1,28 @@
+import { Link } from "wouter";
 import { SeoHead } from "@/components/seo-head";
+import { useSiteSettings } from "@/lib/site-settings";
 
 export function PrivacyPage() {
+  const { settings } = useSiteSettings();
+  const siteTitle = settings.site_title || "浅草物语";
+  const contactEmail = settings.email?.trim() || "";
+
   return (
     <div className="mx-auto w-full max-w-[720px] py-[32px] lg:py-[56px] px-[16px] lg:px-0">
       <SeoHead
         title="隐私政策"
-        description="Monolith 博客的数据收集与隐私保护政策。"
+        description={`${siteTitle}的数据收集与隐私保护政策。`}
+        siteName={siteTitle}
         url="/privacy"
       />
       <h1 className="text-[28px] font-semibold tracking-[-0.02em]">隐私政策</h1>
       <p className="text-[13px] text-muted-foreground mt-[4px] mb-[24px]">
-        最后更新：2025-04-19 · Last updated: 2026-04-19
+        最后更新：2026-12-05
       </p>
       <div className="prose-monolith space-y-[24px]">
         <section>
           <h2>数据收集声明</h2>
-          <p>Monolith 博客在您访问时可能自动收集以下非个人身份信息：</p>
+          <p>{siteTitle}在您访问时可能自动收集以下非个人身份信息：</p>
           <table className="w-full text-[13px]">
             <thead>
               <tr className="border-b border-border/20">
@@ -105,8 +112,10 @@ export function PrivacyPage() {
             如您希望删除您的评论或相关数据，请通过以下方式联系：
           </p>
           <ul>
-            <li><a href="https://github.com/one-ea/Monolith/issues" className="text-foreground/70 underline hover:text-foreground transition-colors">GitHub Issue</a>（公开请求）</li>
-            <li><a href="https://github.com/one-ea/Monolith/security/advisories/new" className="text-foreground/70 underline hover:text-foreground transition-colors">GitHub Security Advisories</a>（私密请求）</li>
+            {contactEmail ? (
+              <li><a href={`mailto:${contactEmail}`} className="text-foreground/70 underline hover:text-foreground transition-colors">{contactEmail}</a></li>
+            ) : null}
+            <li><Link href="/guestbook" className="text-foreground/70 underline hover:text-foreground transition-colors">站点留言板</Link></li>
           </ul>
           <p className="text-[13px] text-muted-foreground">我们将在 14 个工作日内处理您的请求。</p>
         </section>

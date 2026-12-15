@@ -3,6 +3,7 @@ import { Icon } from "@/components/ui/icon";
 import { LoadErrorNotice, StatusBanner } from "@/components/status-notice";
 import { SeoHead } from "@/components/seo-head";
 import { applyFriendLink, fetchFriends, type FriendLink } from "@/lib/api";
+import { useSiteSettings } from "@/lib/site-settings";
 
 type FormState = {
   name: string;
@@ -29,6 +30,8 @@ function getInitial(name: string) {
 }
 
 export function FriendsPage() {
+  const { settings } = useSiteSettings();
+  const siteTitle = settings.site_title || "浅草物语";
   const [links, setLinks] = useState<FriendLink[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -38,7 +41,6 @@ export function FriendsPage() {
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
-    document.title = "友链 | Monolith";
     setLoading(true);
     setLoadError(null);
     fetchFriends()
@@ -86,7 +88,8 @@ export function FriendsPage() {
     <div className="mx-auto w-full max-w-[960px] px-[16px] py-[32px] lg:px-0 lg:py-[56px]">
       <SeoHead
         title="友链"
-        description="Monolith 的朋友站点与友链申请。"
+        description={`${siteTitle}的朋友站点与友链申请。`}
+        siteName={siteTitle}
         url="/friends"
       />
 
@@ -132,7 +135,7 @@ export function FriendsPage() {
                   href={link.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group rounded-md border border-border/25 bg-card/10 p-[14px] transition-all duration-300 hover:-translate-y-[2px] hover:border-foreground/20 hover:bg-card/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="glass-panel group rounded-md border border-border/25 bg-card/10 p-[14px] transition-all duration-300 hover:-translate-y-[2px] hover:border-foreground/20 hover:bg-card/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <div className="flex items-start gap-[12px]">
                     <div className="flex h-[42px] w-[42px] shrink-0 items-center justify-center overflow-hidden rounded-md border border-border/20 bg-background/40 text-[15px] font-semibold text-muted-foreground">
@@ -159,7 +162,7 @@ export function FriendsPage() {
           )}
         </section>
 
-        <aside className="h-fit rounded-md border border-border/25 bg-card/10 p-[16px]">
+        <aside className="glass-panel h-fit rounded-md border border-border/25 bg-card/10 p-[16px]">
           <h2 className="mb-[12px] text-[14px] font-medium text-foreground">申请友链</h2>
           <form className="space-y-[10px]" onSubmit={submit}>
             <input value={form.name} onChange={(e) => updateField("name", e.target.value)} className={inputClass} placeholder="站点名称" />

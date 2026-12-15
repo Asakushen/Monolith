@@ -96,7 +96,7 @@ export function ReadingControls({
     >
       {isOpen && (
         <div
-          className="w-[min(296px,calc(100vw-32px))] origin-bottom-right rounded-md border border-border/35 bg-card/92 p-[18px] shadow-2xl backdrop-blur-xl animate-scale-in"
+          className="glass-overlay w-[min(296px,calc(100vw-32px))] origin-bottom-right rounded-md border border-border/35 bg-card/92 p-[18px] shadow-2xl backdrop-blur-xl animate-scale-in"
           role="dialog"
           aria-label="石碑阅读模式排版设置"
         >

@@ -1,12 +1,26 @@
-@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@450;500;600;700&family=Work+Sans:wght@400;500;600;700&display=swap");
+@font-face {
+  font-family: "Work Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/work-sans-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/space-grotesk-latin.woff2") format("woff2");
+}
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 /* KaTeX CSS 改为含数学公式时随 katex 模块按需懒加载 */
-/* Monolith Design System：基础 token → Apple/Pixel 设计语言 → 动效工具 */
+/* Monolith Design System：基础 token → Apple/Pixel/Fluid 设计语言 → 动效工具 */
 @import "./lib/theme/tokens.css";
 @import "./lib/theme/apple.css";
 @import "./lib/theme/pixel.css";
+@import "./lib/theme/fluid.css";
 @import "./lib/theme/motion.css";
 
 /* 暗色变体只认主题引擎写入的 data-mode。不要再加 `.dark *` 分支：
@@ -2577,6 +2591,7 @@
     font-size: var(--rm-size, 17px);
     line-height: var(--rm-line-height, 2.0);
     letter-spacing: 0;
+    color: var(--prose-body);
     transition: font-size 0.2s ease, line-height 0.2s ease;
   }
 
@@ -2586,13 +2601,51 @@
     color: inherit;
   }
 
-  /* --- 阅读主题覆写 --- */
+  /* --- 阅读主题覆写（完整映射石碑纸面、卡片、浮层与排版变量）--- */
 
-  html[data-reading-theme="sepia"] {
+  :root[data-reading-theme="sepia"]:not(._r1):not(._r2) {
+    color-scheme: light;
     --rm-stele-bg: #faf3ea;
     --rm-stele-border: rgba(120, 92, 62, 0.22);
     --rm-stele-bar-border: rgba(120, 92, 62, 0.16);
     --rm-stele-muted: #5b4a3a;
+    --background: #f4ece3;
+    --card: #ece2d5;
+    --popover: #ece2d5;
+    --foreground: #3b3026;
+    --foreground-secondary: #5e4d3e;
+    --foreground-tertiary: #72604f;
+    --muted: #e5d9c9;
+    --muted-foreground: #665444;
+    --accent: #dfd1bf;
+    --accent-foreground: #2e241b;
+    --border: rgba(91, 74, 58, 0.20);
+    --border-subtle: rgba(91, 74, 58, 0.14);
+    --prose-body: #3d3126;
+    --prose-h2: #2b2118;
+    --prose-h3: #33281d;
+    --prose-h4: #3b2f23;
+    --prose-strong: #261d14;
+    --prose-link: #824f24;
+    --prose-link-hover: #693e1a;
+    --prose-quote-bg: rgba(91, 74, 58, 0.06);
+    --prose-quote-border: rgba(130, 79, 36, 0.48);
+    --prose-quote-text: #564637;
+    --prose-code-bg: rgba(91, 74, 58, 0.08);
+    --prose-code-border: rgba(91, 74, 58, 0.14);
+    --prose-code-text: #73441d;
+    --prose-hr: rgba(91, 74, 58, 0.16);
+    --prose-table-border: rgba(91, 74, 58, 0.16);
+    --prose-th-bg: rgba(91, 74, 58, 0.06);
+    --prose-th-text: #2e241b;
+    --prose-td-text: #47392c;
+    --code-bg: #ebe1d3;
+    --code-header-bg: #e2d6c5;
+    --code-text: #3a2e23;
+    --code-line-num-bg: #ebe1d3;
+    --fluid-l1: #ede4d7;
+    --fluid-l2: #ede4d7;
+    --fluid-l3: rgba(236, 226, 213, 0.96);
   }
   html[data-reading-theme="sepia"] body {
     background-color: #f4ece3 !important;
@@ -2612,11 +2665,40 @@
     box-shadow: 0 1px 0 0 rgba(130, 79, 36, 0.45) !important;
   }
 
-  html[data-reading-theme="dark"] {
+  :root[data-reading-theme="dark"]:not(._r1):not(._r2) {
+    color-scheme: dark;
     --rm-stele-bg: #202024;
     --rm-stele-border: rgba(255, 255, 255, 0.10);
     --rm-stele-bar-border: rgba(255, 255, 255, 0.08);
     --rm-stele-muted: #b4b4bc;
+    --background: #161618;
+    --card: #1f2126;
+    --popover: #1f2126;
+    --foreground: #e4e4e7;
+    --foreground-secondary: #a1a6b0;
+    --foreground-tertiary: #7d838e;
+    --muted: #262930;
+    --muted-foreground: #9ca1ab;
+    --accent: #2c2f38;
+    --accent-foreground: #f2f3f5;
+    --border: rgba(255, 255, 255, 0.12);
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --prose-body: #d8dade;
+    --prose-h2: #f4f5f7;
+    --prose-h3: #eceef1;
+    --prose-h4: #e4e6ea;
+    --prose-strong: #ffffff;
+    --prose-quote-bg: rgba(255, 255, 255, 0.04);
+    --prose-quote-text: #b8bdc7;
+    --prose-code-bg: rgba(255, 255, 255, 0.07);
+    --prose-code-border: rgba(255, 255, 255, 0.10);
+    --code-bg: #121316;
+    --code-header-bg: #181a1f;
+    --code-text: #dcdfe4;
+    --code-line-num-bg: #121316;
+    --fluid-l1: #1e2025;
+    --fluid-l2: #1e2025;
+    --fluid-l3: rgba(31, 33, 38, 0.94);
   }
   html[data-reading-theme="dark"] body {
     background-color: #161618 !important;
@@ -2632,11 +2714,40 @@
     color: #ffffff !important;
   }
 
-  html[data-reading-theme="light"] {
+  :root[data-reading-theme="light"]:not(._r1):not(._r2) {
+    color-scheme: light;
     --rm-stele-bg: #ffffff;
     --rm-stele-border: rgba(15, 23, 42, 0.12);
     --rm-stele-bar-border: rgba(15, 23, 42, 0.08);
     --rm-stele-muted: #4b5563;
+    --background: #f3f5f8;
+    --card: #ffffff;
+    --popover: #ffffff;
+    --foreground: #24292f;
+    --foreground-secondary: #57606a;
+    --foreground-tertiary: #6e7781;
+    --muted: #eef1f4;
+    --muted-foreground: #57606a;
+    --accent: #e8ecef;
+    --accent-foreground: #1f2328;
+    --border: rgba(31, 35, 40, 0.12);
+    --border-subtle: rgba(31, 35, 40, 0.08);
+    --prose-body: #2d3339;
+    --prose-h2: #111111;
+    --prose-h3: #1b1f23;
+    --prose-h4: #24292f;
+    --prose-strong: #000000;
+    --prose-quote-bg: rgba(0, 0, 0, 0.03);
+    --prose-quote-text: #444d56;
+    --prose-code-bg: rgba(0, 0, 0, 0.05);
+    --prose-code-border: rgba(0, 0, 0, 0.08);
+    --code-bg: #eff1f4;
+    --code-header-bg: #e6e9ed;
+    --code-text: #24292f;
+    --code-line-num-bg: #eff1f4;
+    --fluid-l1: #ffffff;
+    --fluid-l2: #ffffff;
+    --fluid-l3: rgba(255, 255, 255, 0.96);
   }
   html[data-reading-theme="light"] body {
     background-color: #f3f5f8 !important;
@@ -2694,3 +2805,151 @@
 :root[data-mode="light"] .tag-hue-3 { --tag-fg: oklch(0.50 0.13 80);  --tag-bg: oklch(0.72 0.14 85 / 12%);  --tag-border: oklch(0.72 0.14 85 / 30%); }
 :root[data-mode="light"] .tag-hue-4 { --tag-fg: oklch(0.50 0.19 27);  --tag-bg: oklch(0.65 0.16 25 / 9%);   --tag-border: oklch(0.65 0.16 25 / 26%); }
 :root[data-mode="light"] .tag-hue-5 { --tag-fg: oklch(0.46 0.12 200); --tag-bg: oklch(0.68 0.13 195 / 10%); --tag-border: oklch(0.68 0.13 195 / 28%); }
+
+/* ========== BEGIN LOCAL MOD: about-page cinematic polish (浅草物语) ==========
+ * 服务 /about：流体光斑、徽章呼吸、标题微光、鼠标追光卡、INTP-A 淡玻璃 chip。
+ * ========== */
+@keyframes about-fluid-spin {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.08); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+@keyframes about-fluid-spin-rev {
+  0% { transform: rotate(0deg) scale(1.05); }
+  50% { transform: rotate(-180deg) scale(0.95); }
+  100% { transform: rotate(-360deg) scale(1.05); }
+}
+@keyframes about-orb-drift {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(-24px, 18px) scale(1.12); }
+}
+@keyframes about-badge-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes about-badge-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklch, #34d399 35%, transparent); }
+  50% { box-shadow: 0 0 0 6px transparent; }
+}
+@keyframes about-title-shimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+.about-fluid-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(48px);
+  opacity: 0.48;
+  will-change: transform;
+  mix-blend-mode: screen;
+}
+:root[data-mode="light"] .about-fluid-blob {
+  mix-blend-mode: normal;
+  opacity: 0.24;
+}
+.about-fluid-blob-a {
+  width: 280px;
+  height: 280px;
+  top: -20%;
+  right: -5%;
+  background: conic-gradient(from 90deg, #5b6cf9, #38bdf8, #a78bfa, #5b6cf9);
+  animation: about-fluid-spin 18s linear infinite;
+}
+.about-fluid-blob-b {
+  width: 240px;
+  height: 240px;
+  bottom: -25%;
+  left: -8%;
+  background: conic-gradient(from 200deg, #818cf8, #6366f1, #e879a9, #818cf8);
+  animation: about-fluid-spin-rev 22s linear infinite;
+  opacity: 0.36;
+}
+.about-fluid-blob-c {
+  width: 180px;
+  height: 180px;
+  top: 35%;
+  left: 40%;
+  background: radial-gradient(circle, rgba(167, 139, 250, 0.65), transparent 70%);
+  animation: about-orb-drift 12s ease-in-out infinite alternate;
+  opacity: 0.4;
+}
+
+.about-hero-shell {
+  isolation: isolate;
+}
+.about-badge-float {
+  animation: about-badge-float 3.2s ease-in-out infinite;
+}
+.about-badge-pulse {
+  animation: about-badge-pulse 2.2s ease-in-out infinite;
+}
+.about-title-shimmer {
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklch, var(--foreground) 94%, transparent) 0%,
+    color-mix(in oklch, var(--foreground) 85%, #a5b4fc 45%) 42%,
+    color-mix(in oklch, var(--foreground) 85%, #c4b5fd 55%) 58%,
+    color-mix(in oklch, var(--foreground) 94%, transparent) 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: about-title-shimmer 8s linear infinite;
+}
+.about-glow-card {
+  --glow-x: 50%;
+  --glow-y: 50%;
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  will-change: transform;
+}
+.about-anime-card:hover {
+  box-shadow: 0 16px 40px -20px color-mix(in oklch, var(--foreground) 35%, transparent);
+}
+.about-quote {
+  text-wrap: balance;
+}
+
+/* INTP-A 淡玻璃 chip（暗色/亮色自适应） */
+.about-intp-badge {
+  color: #e9e7ff;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  border: 1px solid rgba(196, 181, 253, 0.34);
+  background:
+    linear-gradient(145deg, rgba(91, 108, 249, 0.22) 0%, rgba(157, 124, 248, 0.14) 100%),
+    rgba(22, 24, 42, 0.76);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow:
+    0 8px 18px -8px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+:root[data-mode="light"] .about-intp-badge {
+  color: #2b2442;
+  border-color: rgba(109, 93, 246, 0.26);
+  background:
+    linear-gradient(145deg, rgba(199, 210, 254, 0.45) 0%, rgba(233, 213, 255, 0.38) 100%),
+    rgba(255, 255, 255, 0.84);
+  box-shadow:
+    0 8px 18px -8px rgba(40, 35, 80, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-fluid-blob,
+  .about-badge-float,
+  .about-badge-pulse,
+  .about-title-shimmer {
+    animation: none !important;
+  }
+  .about-title-shimmer {
+    color: var(--foreground);
+    background: none;
+    -webkit-background-clip: unset;
+    background-clip: unset;
+  }
+}
+/* ========== END LOCAL MOD: about-page cinematic polish ========== */

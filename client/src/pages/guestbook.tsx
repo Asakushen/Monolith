@@ -30,7 +30,8 @@ function getInitial(name: string) {
 }
 
 export function GuestbookPage() {
-  const { dateSettings } = useSiteSettings();
+  const { settings, dateSettings } = useSiteSettings();
+  const siteTitle = settings.site_title || "浅草物语";
   const [messages, setMessages] = useState<GuestbookMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -55,7 +56,6 @@ export function GuestbookPage() {
   }, []);
 
   useEffect(() => {
-    document.title = "留言板 | Monolith";
     void loadMessages();
   }, [loadMessages]);
 
@@ -98,7 +98,8 @@ export function GuestbookPage() {
     <div className="mx-auto w-full max-w-[960px] px-[16px] py-[32px] lg:px-0 lg:py-[56px]">
       <SeoHead
         title="留言板"
-        description="在 Monolith 留下问候、反馈或想说的话。"
+        description={`在${siteTitle}留下问候、反馈或想说的话。`}
+        siteName={siteTitle}
         url="/guestbook"
       />
 
@@ -146,7 +147,7 @@ export function GuestbookPage() {
           ) : (
             <div className="space-y-[10px]">
               {messages.map((message) => (
-                <article key={message.id} className="rounded-md border border-border/25 bg-card/10 p-[14px]">
+                <article key={message.id} className="glass-panel rounded-md border border-border/25 bg-card/10 p-[14px]">
                   <div className="flex items-start gap-[12px]">
                     <div className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-md border border-border/20 bg-background/40 text-[15px] font-semibold text-muted-foreground">
                       {getInitial(message.authorName)}
@@ -180,7 +181,7 @@ export function GuestbookPage() {
           )}
         </section>
 
-        <aside className="h-fit rounded-md border border-border/25 bg-card/10 p-[16px]">
+        <aside className="glass-panel h-fit rounded-md border border-border/25 bg-card/10 p-[16px]">
           <h2 className="mb-[12px] text-[14px] font-medium text-foreground">写留言</h2>
           <form className="space-y-[10px]" onSubmit={submit}>
             <input

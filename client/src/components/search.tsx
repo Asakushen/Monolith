@@ -391,7 +391,7 @@ export function SearchOverlay() {
         role="dialog"
         aria-modal="true"
         aria-label="搜索与命令"
-        className="relative w-full max-w-[580px] overflow-hidden rounded-md border border-border/45 bg-card/95 shadow-2xl backdrop-blur-xl animate-slide-in-up"
+        className="glass-overlay relative w-full max-w-[580px] overflow-hidden rounded-md border border-border/45 bg-card/95 shadow-2xl backdrop-blur-xl animate-scale-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 搜索输入框 */}

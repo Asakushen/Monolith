@@ -118,7 +118,7 @@ export function AdminGate({
         aria-labelledby="admin-gate-title"
         className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,420px)] -translate-x-1/2 -translate-y-1/2 animate-in fade-in slide-in-from-top-2 duration-200"
       >
-        <div className="overflow-hidden rounded-md border border-border/35 bg-card/95 shadow-[0_28px_90px_oklch(0_0_0_/_38%)] backdrop-blur-xl">
+        <div className="glass-overlay overflow-hidden rounded-md border border-border/35 bg-card/95 shadow-[0_28px_90px_oklch(0_0_0_/_38%)] backdrop-blur-xl">
           <div className="flex items-center justify-between border-b border-border/20 px-[18px] py-[14px]">
             <div className="flex items-center gap-[10px]">
               <div className="flex h-[32px] w-[32px] items-center justify-center rounded-md border border-foreground/16 bg-foreground/[0.06] text-foreground/72">

@@ -128,10 +128,9 @@
   }
 }
 
-/* ── 主题切换过渡抑制：切主题瞬间不做颜色过渡，避免大面积重绘卡顿 ── */
+/* ── 主题切换过渡抑制：切主题瞬间只停 color/bg 过渡，保留 animation 以免刚入场元素被清空 ── */
 html.theme-transitioning *,
 html.theme-transitioning *::before,
 html.theme-transitioning *::after {
   transition: none !important;
-  animation: none !important;
 }

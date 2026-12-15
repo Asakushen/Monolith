@@ -8,7 +8,7 @@ import { buildPublishingCadence, type CadenceBucket } from "@/lib/publishing-cad
 interface PublishingCadenceProps {
   posts: readonly PostMeta[];
   dateSettings: SiteDateSettings;
-  variant?: "compact" | "full";
+  variant?: "compact" | "full" | "sidebar";
   selectedMonth?: string;
   onSelectMonth?: (monthKey: string) => void;
 }
@@ -37,52 +37,86 @@ export function PublishingCadence({
       ? `峰值 ${summary.peakBucket.label} (${summary.peakBucket.count} 篇)`
       : "近 12 个月暂无更新";
 
+  const isSidebar = variant === "sidebar";
+
   return (
     <section
       aria-label="发布节奏带"
-      className={`cadence-strip rounded-md border border-border/20 bg-background/25 px-[16px] py-[14px] ${
-        variant === "compact" ? "mt-[14px]" : "mb-[24px]"
-      }`}
+      className={
+        isSidebar
+          ? "cadence-strip mt-[14px] border-t border-border/18 pt-[12px]"
+          : `cadence-strip glass-panel rounded-md border border-border/20 bg-background/25 px-[16px] py-[14px] ${
+              variant === "compact" ? "mt-[14px]" : "mb-[24px]"
+            }`
+      }
     >
-      <div className="flex flex-wrap items-center justify-between gap-[8px]">
-        <div className="flex flex-wrap items-center gap-x-[10px] gap-y-[4px]">
-          <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-muted-foreground">
-            Cadence
-          </span>
-          <span className="text-[12px] text-foreground/85">
-            近 12 月 {summary.windowTotal} 篇 · {summary.activeMonths}/12 活跃月
-            {summary.activeStreakMonths >= 2 && ` · 连续 ${summary.activeStreakMonths} 月`}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-[10px] text-[12px]">
-          <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-            {statusText}
-          </span>
-          {onSelectMonth && selectedMonth && (
-            <button
-              type="button"
-              onClick={() => onSelectMonth("")}
-              className="inline-flex min-h-[44px] items-center gap-[4px] rounded border border-border/25 px-[10px] text-[11px] text-muted-foreground transition-colors hover:border-border/45 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <Icon name="rotate-ccw" className="h-[11px] w-[11px]" />
-              重置月份
-            </button>
-          )}
-          {variant === "compact" && (
+      {isSidebar ? (
+        <div className="space-y-[4px]">
+          <div className="flex items-center justify-between gap-[8px]">
+            <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-muted-foreground">
+              发布节奏 · 近 12 月 {summary.windowTotal} 篇
+            </span>
             <Link
               href="/archive"
-              className="inline-flex min-h-[44px] items-center gap-[4px] px-[4px] text-[11px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex min-h-[28px] items-center gap-[3px] text-[11px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               全部归档
               <Icon name="arrow-right" className="h-[11px] w-[11px]" />
             </Link>
-          )}
+          </div>
+          <div className="flex items-center justify-between gap-[8px] font-mono text-[10px] tabular-nums text-muted-foreground">
+            <span>
+              {summary.activeMonths}/12 活跃月
+              {summary.activeStreakMonths >= 2 && ` · 连续 ${summary.activeStreakMonths} 月`}
+            </span>
+            <span className="truncate">{statusText}</span>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-[8px]">
+          <div className="flex flex-wrap items-center gap-x-[10px] gap-y-[4px]">
+            <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-muted-foreground">
+              Cadence
+            </span>
+            <span className="text-[12px] text-foreground/85">
+              近 12 月 {summary.windowTotal} 篇 · {summary.activeMonths}/12 活跃月
+              {summary.activeStreakMonths >= 2 && ` · 连续 ${summary.activeStreakMonths} 月`}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-[10px] text-[12px]">
+            <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+              {statusText}
+            </span>
+            {onSelectMonth && selectedMonth && (
+              <button
+                type="button"
+                onClick={() => onSelectMonth("")}
+                className="inline-flex min-h-[44px] items-center gap-[4px] rounded border border-border/25 px-[10px] text-[11px] text-muted-foreground transition-colors hover:border-border/45 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <Icon name="rotate-ccw" className="h-[11px] w-[11px]" />
+                重置月份
+              </button>
+            )}
+            {variant === "compact" && (
+              <Link
+                href="/archive"
+                className="inline-flex min-h-[44px] items-center gap-[4px] px-[4px] text-[11px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                全部归档
+                <Icon name="arrow-right" className="h-[11px] w-[11px]" />
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
 
       <div
-        className="mt-[12px] grid grid-cols-4 gap-[8px] sm:grid-cols-6 md:grid-cols-12"
+        className={
+          isSidebar
+            ? "mt-[10px] grid grid-cols-4 gap-[6px]"
+            : "mt-[12px] grid grid-cols-4 gap-[8px] sm:grid-cols-6 md:grid-cols-12"
+        }
         role="group"
         aria-label="近 12 个月发布分布"
       >

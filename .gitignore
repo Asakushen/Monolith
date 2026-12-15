@@ -102,3 +102,9 @@ tests/output/
 # ✅ .nvmrc / vitest.config.mts     — Node 22 与 Vitest 基准配置
 # ✅ release-please-config.json / .release-please-manifest.json — 自动发版配置
 # ✅ CONTRIBUTING.md / SECURITY.md / PRIVACY.md / README.md / LICENSE — 项目治理文档
+
+# ────────────────────── LOCAL MOD: 本机备份/临时产物（不推送）──────────────────
+.backup/
+*.bak
+*.bak.*
+*.bak.home-a

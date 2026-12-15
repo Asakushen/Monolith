@@ -88,22 +88,29 @@ export class D1Adapter implements IDatabase {
       content_locks: ["kind", "name", "password_hash", "created_at", "updated_at"],
       unlock_attempts: ["key", "window_start", "count", "updated_at"],
     };
+    const tableResults = await Promise.all(
+      Object.entries(requiredTableColumns).map(async ([table, expectedColumns]) => {
+        const result = await this.db.run(
+          sql`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ${table}`
+        );
+        if (!result.results?.length) {
+          return { missingTable: table, missingCols: [] as string[] };
+        }
+
+        const columns = await this.getTableColumnSet(table);
+        const missingCols: string[] = [];
+        for (const column of expectedColumns) {
+          if (!columns.has(column)) missingCols.push(`${table}.${column}`);
+        }
+        return { missingTable: null as string | null, missingCols };
+      })
+    );
+
     const missingTables: string[] = [];
     const missingColumns: string[] = [];
-
-    for (const table of Object.keys(requiredTableColumns)) {
-      const result = await this.db.run(
-        sql`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ${table}`
-      );
-      if (!result.results?.length) {
-        missingTables.push(table);
-        continue;
-      }
-
-      const columns = await this.getTableColumnSet(table);
-      for (const column of requiredTableColumns[table]) {
-        if (!columns.has(column)) missingColumns.push(`${table}.${column}`);
-      }
+    for (const item of tableResults) {
+      if (item.missingTable) missingTables.push(item.missingTable);
+      if (item.missingCols.length > 0) missingColumns.push(...item.missingCols);
     }
 
     if (missingTables.length > 0) {

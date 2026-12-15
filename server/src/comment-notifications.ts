@@ -6,6 +6,7 @@ type CommentReplyEmailInput = {
   postSlug: string;
   parentCommentId: number;
   siteOrigin: string;
+  siteTitle?: string;
 };
 
 function escapeHtml(value: string): string {
@@ -19,9 +20,10 @@ function escapeHtml(value: string): string {
 
 export function buildCommentReplyEmail(input: CommentReplyEmailInput): { subject: string; html: string } {
   const origin = input.siteOrigin.replace(/\/$/, "");
+  const brand = input.siteTitle?.trim() || "浅草物语";
   const commentUrl = `${origin}/posts/${encodeURIComponent(input.postSlug)}#comment-${input.parentCommentId}`;
   return {
-    subject: `[Monolith] 你在《${input.postTitle}》的评论收到了回复`,
+    subject: `[${brand}] 你在《${input.postTitle}》的评论收到了回复`,
     html: `<p>你好，${escapeHtml(input.recipientName)}：</p>
       <p><strong>${escapeHtml(input.replyAuthorName)}</strong> 回复了你在《${escapeHtml(input.postTitle)}》的评论：</p>
       <blockquote style="border-left: 4px solid #eee; padding-left: 10px; color: #555;">${escapeHtml(input.replyContent)}</blockquote>

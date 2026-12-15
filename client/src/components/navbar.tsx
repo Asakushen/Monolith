@@ -10,16 +10,16 @@ import { ThemeModeToggle } from "@/components/theme-mode-toggle";
 import { fetchNavPages, type NavPage } from "@/lib/api";
 import { useSiteSettings } from "@/lib/site-settings";
 
-function BrandMark({ className = "h-[28px] w-[28px]", src = "/monolith-logo.svg" }: { className?: string; src?: string }) {
+function BrandMark({ className = "h-[28px] w-[28px]", src = "/favicon.png" }: { className?: string; src?: string }) {
   return (
     <img
       src={src}
       alt=""
       aria-hidden="true"
-      className={`${className} object-contain`}
+      className={`${className} rounded-md object-contain`}
       onError={(event) => {
-        if (event.currentTarget.src.endsWith("/monolith-logo.svg")) return;
-        event.currentTarget.src = "/monolith-logo.svg";
+        if (event.currentTarget.src.endsWith("/favicon.png")) return;
+        event.currentTarget.src = "/favicon.png";
       }}
     />
   );
@@ -78,12 +78,12 @@ export function Navbar() {
         <div className="mx-auto flex h-[56px] max-w-[1440px] items-center justify-between px-[20px] lg:px-[40px]">
           <Link
             href="/"
-            aria-label={`${settings.site_title || "Monolith"} 首页`}
+            aria-label={`${settings.site_title || "浅草物语"} 首页`}
             className="group flex items-center gap-[10px] select-none animate-slide-in-left"
             onDoubleClick={handleLogoDoubleClick}
           >
             <div className="relative flex h-[32px] w-[32px] shrink-0 items-center justify-center transition-transform duration-300 group-hover:-translate-y-[2px]">
-              <BrandMark src={settings.site_icon?.trim() || "/monolith-logo.svg"} />
+              <BrandMark src={settings.site_icon?.trim() || "/favicon.png"} />
             </div>
             <span className="max-w-[180px] truncate text-[18px] font-semibold tracking-[-0.03em] text-foreground sm:max-w-[240px]">
               {settings.site_title}

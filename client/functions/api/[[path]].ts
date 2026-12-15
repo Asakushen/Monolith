@@ -5,15 +5,45 @@ import {
   type ApiEnv,
 } from "../_shared";
 
+function isAllowedApiCorsOrigin(origin: string, requestUrl: string): boolean {
+  if (!origin) return false;
+  if (origin === "https://www.chillg.de" || origin === "https://chillg.de") return true;
+  try {
+    if (origin === new URL(requestUrl).origin) return true;
+    const parsed = new URL(origin);
+    if (parsed.protocol === "https:" && parsed.hostname.endsWith(".pages.dev")) return true;
+    if (
+      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")
+    ) {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+function resolveApiCorsOrigin(pathname: string, originHeader: string | null, requestUrl: string): string {
+  if (originHeader && isAllowedApiCorsOrigin(originHeader, requestUrl)) {
+    return originHeader;
+  }
+  return pathname.startsWith("/api/admin") || pathname.startsWith("/api/auth")
+    ? "https://www.chillg.de"
+    : "*";
+}
+
 // Cloudflare Pages Function — 反向代理所有 /api/* 请求到 Workers 后端
 export const onRequest: PagesFunction<ApiEnv> = async (context) => {
+  const url = new URL(context.request.url);
+  const corsOrigin = resolveApiCorsOrigin(url.pathname, context.request.headers.get("Origin"), context.request.url);
+
   // 直接处理 CORS 预检请求，不转发
   if (context.request.method === "OPTIONS") {
-    const origin = context.request.headers.get("Origin") || "*";
     return new Response(null, {
       status: 204,
       headers: {
-        "Access-Control-Allow-Origin": origin,
+        "Access-Control-Allow-Origin": corsOrigin,
         "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
         "Access-Control-Allow-Headers": "Content-Type, Authorization",
         "Access-Control-Max-Age": "86400",
@@ -23,14 +53,12 @@ export const onRequest: PagesFunction<ApiEnv> = async (context) => {
   }
 
   if (!hasBackend(context.env)) {
-    const origin = context.request.headers.get("Origin") || "*";
     return createApiBaseErrorResponse({
-      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Origin": corsOrigin,
       "Vary": "Origin",
     });
   }
 
-  const url = new URL(context.request.url);
   const pathAndSearch = `${url.pathname}${url.search}`;
 
   const res = await fetchBackend(context.env, url, pathAndSearch, {
@@ -42,9 +70,8 @@ export const onRequest: PagesFunction<ApiEnv> = async (context) => {
     redirect: "manual", // 不跟随重定向，原样返回 30x
   });
 
-  const origin = context.request.headers.get("Origin") || "*";
   const responseHeaders = new Headers(res.headers);
-  responseHeaders.set("Access-Control-Allow-Origin", origin);
+  responseHeaders.set("Access-Control-Allow-Origin", corsOrigin);
   // 保留后端为解锁响应设置的 Vary: Cookie, Authorization，再追加 Origin（去重）。
   const varyList = (responseHeaders.get("Vary") || "")
     .split(",")
